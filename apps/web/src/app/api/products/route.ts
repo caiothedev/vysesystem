@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { getDb } from "@/_lib/db"
-import { handleError, parseBody, requireCompanyId } from "@/_lib/api"
+import { handleError, parseBody, requireAccess } from "@/_lib/api"
+import { moveStock } from "@/_lib/stock"
 import { duplicateCodeError } from "@/_lib/products"
 import { toProduct } from "@/_lib/serializers"
 import { productSchema } from "@/_lib/schemas"
@@ -11,7 +12,7 @@ const SORT_FIELDS = ["code", "name", "finalPrice", "unitCost", "quantityInStock"
 
 export async function GET(req: Request) {
     try {
-        const companyId = await requireCompanyId()
+        const { companyId } = await requireAccess("products.read")
         const query = parseListQuery(req, { fields: SORT_FIELDS, default: "code" })
         const code = parseNumericQuery(query.q)
 
@@ -52,15 +53,19 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
     try {
-        const companyId = await requireCompanyId()
-        const { code, ...data } = await parseBody(req, productSchema)
-        const db = getDb()
-
-        // Sem código informado, usa o próximo número depois do maior código da empresa
-        const nextCode = code ?? ((await db.product.aggregate({ where: { companyId }, _max: { code: true } }))._max.code ?? 0) + 1
+        const ctx = await requireAccess("products.write")
+        const { code, quantityInStock, ...data } = await parseBody(req, productSchema)
 
         try {
-            const product = await db.product.create({ data: { ...data, code: nextCode, companyId } })
+            const product = await getDb().$transaction(async (tx) => {
+                // Sem código informado, usa o próximo número depois do maior código da empresa
+                const nextCode = code ?? ((await tx.product.aggregate({ where: { companyId: ctx.companyId }, _max: { code: true } }))._max.code ?? 0) + 1
+                const created = await tx.product.create({ data: { ...data, code: nextCode, companyId: ctx.companyId } })
+
+                if (!quantityInStock) return created
+                await moveStock(tx, ctx, { productId: created.id, delta: quantityInStock, type: "ADJUSTMENT", reason: "Estoque inicial" })
+                return tx.product.findUniqueOrThrow({ where: { id: created.id } })
+            })
             return NextResponse.json(toProduct(product), { status: 201 })
         } catch (error) {
             throw duplicateCodeError(error)

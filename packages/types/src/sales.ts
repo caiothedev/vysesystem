@@ -9,6 +9,7 @@ export type Sale = {
     cashierName?: string
     customerId?: string
     customerName?: string
+    cashRegisterId?: string
     items: SaleItem[]
     status: SaleStatus
     createdAt: Date

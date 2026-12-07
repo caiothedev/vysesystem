@@ -1,14 +1,18 @@
 import { describe, expect, it } from "vitest"
 import { toCents } from "@/_lib/format"
 import {
+    cashMovementSchema,
     clientSchema,
+    createPurchaseSchema,
     createSaleSchema,
     forgotPasswordSchema,
     loginSchema,
     productSchema,
     registerSchema,
     resetPasswordSchema,
+    stockAdjustmentSchema,
     supplierSchema,
+    updateProfileSchema,
 } from "@/_lib/schemas"
 
 const validRegister = { name: "Caio Oliveira", username: "caio", email: "caio@exemplo.com", password: "12345678" }
@@ -115,5 +119,39 @@ describe("createSaleSchema", () => {
     it("não aceita preço vindo do cliente", () => {
         const data = createSaleSchema.parse({ items: [{ ...item, unitPrice: 0.01 }], paymentMethod: "PIX" })
         expect(data.items[0]).toEqual(item)
+    })
+})
+
+describe("updateProfileSchema", () => {
+    it("normaliza usuário e e-mail e exige ao menos um campo", () => {
+        expect(updateProfileSchema.parse({ username: " Caio ", email: "A@B.com" })).toEqual({ username: "caio", email: "a@b.com" })
+        expect(updateProfileSchema.safeParse({}).success).toBe(false)
+    })
+})
+
+describe("stockAdjustmentSchema", () => {
+    it("aceita entrada e saída inteiras com motivo", () => {
+        expect(stockAdjustmentSchema.parse({ quantity: -3, reason: " Avaria " })).toEqual({ quantity: -3, reason: "Avaria" })
+        expect(stockAdjustmentSchema.safeParse({ quantity: 0, reason: "x" }).success).toBe(false)
+        expect(stockAdjustmentSchema.safeParse({ quantity: 1.5, reason: "x" }).success).toBe(false)
+        expect(stockAdjustmentSchema.safeParse({ quantity: 1, reason: "  " }).success).toBe(false)
+    })
+})
+
+describe("createPurchaseSchema", () => {
+    it("arredonda o custo e atualiza o custo do produto por padrão", () => {
+        const data = createPurchaseSchema.parse({ supplierId: "s", invoiceNumber: "", items: [{ productId: "p", quantity: 2, unitCost: 1.236 }] })
+        expect(data.updateCost).toBe(true)
+        expect(data.invoiceNumber).toBeUndefined()
+        expect(data.items[0].unitCost).toBe(1.24)
+        expect(createPurchaseSchema.safeParse({ supplierId: "s", items: [] }).success).toBe(false)
+    })
+})
+
+describe("cashMovementSchema", () => {
+    it("exige valor positivo e motivo", () => {
+        expect(cashMovementSchema.parse({ type: "WITHDRAWAL", amount: 10.555, reason: "Banco" }).amount).toBe(10.56)
+        expect(cashMovementSchema.safeParse({ type: "WITHDRAWAL", amount: 0, reason: "Banco" }).success).toBe(false)
+        expect(cashMovementSchema.safeParse({ type: "OTHER", amount: 1, reason: "Banco" }).success).toBe(false)
     })
 })

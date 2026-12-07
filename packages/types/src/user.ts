@@ -1,4 +1,5 @@
 import type { Company } from "./companys"
+import type { MemberRole } from "./members"
 
 export type User = {
     id: string
@@ -9,6 +10,7 @@ export type User = {
     password: string
     companies: Company[]
     activeCompanyId: string | null
+    activeRole: MemberRole | null
     sessionVersion?: number
 }
 

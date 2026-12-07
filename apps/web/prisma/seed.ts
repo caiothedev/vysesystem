@@ -42,7 +42,8 @@ async function main() {
                 image: user.image,
                 password,
                 activeCompanyId: user.activeCompanyId,
-                companies: { connect: user.companies.map(c => ({ id: c.id })) },
+                // Os usuários de demonstração são proprietários das próprias empresas
+                memberships: { create: user.companies.map(c => ({ companyId: c.id, role: "OWNER" as const })) },
             },
         })
     }
@@ -58,13 +59,14 @@ async function main() {
         data: products.map(p => ({ ...p, id: ids("product", p.id), code: Number(p.id), companyId })),
     })
     await prisma.employee.createMany({
-        data: employees.map(e => ({ ...e, id: ids("employee", e.id), companyId })),
+        data: employees.map(e => ({ ...e, salary: e.salary ?? 0, id: ids("employee", e.id), companyId })),
     })
     await prisma.supplier.createMany({
         data: suppliers.map(s => ({ ...s, id: ids("supplier", s.id), companyId })),
     })
 
-    // Espalha as vendas pelos últimos dias para o relatório ter dados de hoje/semana/mês
+    // Espalha as vendas pelos últimos dias para o relatório ter dados de hoje/semana/mês.
+    // A numeração é por empresa e segue a ordem cronológica (a venda mais antiga é a #1)
     const now = Date.now()
     for (const [index, sale] of sales.entries()) {
         const cashier = employees.find(e => e.id === sale.cashierId)
@@ -72,6 +74,7 @@ async function main() {
         await prisma.sale.create({
             data: {
                 companyId,
+                number: sales.length - index,
                 subtotal: sale.subtotal,
                 discount: sale.discount ?? 0,
                 total: sale.total,
@@ -94,6 +97,8 @@ async function main() {
             },
         })
     }
+
+    await prisma.company.update({ where: { id: companyId }, data: { saleCounter: sales.length } })
 
     console.log(`Seed concluído. Entre com o usuário "${users[0].username}" e a senha "${DEMO_PASSWORD}".`)
 }

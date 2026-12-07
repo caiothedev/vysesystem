@@ -21,8 +21,9 @@ vi.mock("next/headers", () => ({
 beforeEach(async () => {
     cookieJar.clear()
     await getDb().$executeRawUnsafe(`
-        TRUNCATE "SaleItem", "Sale", "Product", "Client", "Employee", "Supplier",
-            "PasswordResetToken", "User", "Company" CASCADE
+        TRUNCATE "AuditLog", "StockMovement", "CashMovement", "CashRegister", "PurchaseItem", "Purchase",
+            "SaleItem", "Sale", "Product", "Client", "Employee", "Supplier",
+            "PasswordResetToken", "Membership", "User", "Company" CASCADE
     `)
 })
 

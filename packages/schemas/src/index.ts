@@ -110,9 +110,92 @@ export const updateSaleStatusSchema = z.object({
     status: z.enum(["PENDING", "COMPLETED", "CANCELLED"]),
 })
 
+const money = (message: string) => z.number(message).min(0, message).transform(toCents)
+const optionalNote = z.string().trim().max(500, "Texto muito longo").transform(v => v || undefined).optional()
+const reason = z.string().trim().min(1, "Informe o motivo").max(200, "Motivo muito longo")
+
+// Conta do usuário
+
+export const updateProfileSchema = z.object({
+    name: registerSchema.shape.name,
+    username: registerSchema.shape.username,
+    email,
+}).partial().refine(data => Object.keys(data).length > 0, "Nada para atualizar")
+
+export const changePasswordSchema = z.object({
+    currentPassword: z.string().min(1, "Informe a senha atual"),
+    newPassword,
+})
+
+export const deleteAccountSchema = z.object({
+    password: z.string().min(1, "Informe a senha"),
+})
+
+// Membros da empresa
+
+export const memberRoleSchema = z.enum(["OWNER", "MANAGER", "CASHIER"], "Papel inválido")
+
+export const addMemberSchema = z.object({
+    username: username("Informe o nome de usuário"),
+    role: memberRoleSchema,
+})
+
+export const updateMemberSchema = z.object({
+    role: memberRoleSchema,
+})
+
+// Estoque e compras
+
+export const stockAdjustmentSchema = z.object({
+    quantity: z.number("Quantidade inválida").int("Quantidade deve ser um número inteiro").refine(v => v !== 0, "Quantidade não pode ser zero"),
+    reason,
+})
+
+export const createPurchaseSchema = z.object({
+    supplierId: z.string().min(1, "Selecione o fornecedor"),
+    invoiceNumber: z.string().trim().max(60, "Número da nota muito longo").transform(v => v || undefined).optional(),
+    notes: optionalNote,
+    items: z.array(z.object({
+        productId: z.string().min(1),
+        quantity: z.number().int("Quantidade deve ser um número inteiro").positive("Quantidade deve ser maior que zero"),
+        unitCost: money("Custo unitário inválido"),
+    })).min(1, "A entrada precisa de pelo menos um item"),
+    updateCost: z.boolean().default(true),
+})
+
+export const updatePurchaseStatusSchema = z.object({
+    status: z.literal("CANCELLED", "Status inválido"),
+})
+
+// Caixa
+
+export const openCashRegisterSchema = z.object({
+    openingAmount: money("Valor de abertura inválido"),
+    notes: optionalNote,
+})
+
+export const cashMovementSchema = z.object({
+    type: z.enum(["WITHDRAWAL", "DEPOSIT"], "Tipo inválido"),
+    amount: money("Valor inválido").refine(v => v > 0, "Valor deve ser maior que zero"),
+    reason,
+})
+
+export const closeCashRegisterSchema = z.object({
+    closingAmount: money("Valor contado inválido"),
+    notes: optionalNote,
+})
+
 export type ClientInput = z.input<typeof clientSchema>
 export type CompanyInput = z.input<typeof companySchema>
 export type CreateSaleInput = z.input<typeof createSaleSchema>
 export type ProductInput = z.input<typeof productSchema>
 export type EmployeeInput = z.input<typeof employeeSchema>
 export type SupplierInput = z.input<typeof supplierSchema>
+export type UpdateProfileInput = z.input<typeof updateProfileSchema>
+export type ChangePasswordInput = z.input<typeof changePasswordSchema>
+export type AddMemberInput = z.input<typeof addMemberSchema>
+export type StockAdjustmentInput = z.input<typeof stockAdjustmentSchema>
+export type CreatePurchaseInput = z.input<typeof createPurchaseSchema>
+export type OpenCashRegisterInput = z.input<typeof openCashRegisterSchema>
+export type CashMovementInput = z.input<typeof cashMovementSchema>
+export type CloseCashRegisterInput = z.input<typeof closeCashRegisterSchema>

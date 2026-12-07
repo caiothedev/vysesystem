@@ -1,4 +1,4 @@
-# DOCUMENTAÇÃO
+# DOCUMENTATION - ᴇɴ
 
-by caiothedev<br/>
+by caiothedev<br />
 #documentation #code #use

@@ -10,6 +10,7 @@ Informações importantes:
 - Código-fonte: monorepo público no GitHub, mantido por caiothedev. É também um projeto de estudo, sem fins lucrativos.
 - Formas de pagamento aceitas numa venda: dinheiro, PIX, cartão de crédito, cartão de débito e carteiras digitais.
 - Cada usuário pode pertencer a várias empresas e trabalha sempre na empresa ativa; todos os dados (produtos, clientes, vendas etc.) ficam isolados por empresa.
+- Em cada empresa, o membro tem um papel: proprietário (`OWNER`, pode tudo, inclusive editar a empresa e gerenciar membros), gerente (`MANAGER`, administra produtos, estoque, compras, colaboradores, cancelamentos, relatórios e auditoria) ou caixa (`CASHIER`, vende, conclui vendas pendentes, cadastra clientes e opera o próprio caixa).
 
 ## Páginas públicas
 
@@ -31,6 +32,7 @@ Informações importantes:
 - [Painel](https://vysesystem.com/dashboard): ponto de venda (PDV) para montar o carrinho e registrar vendas
 - [Vendas](https://vysesystem.com/dashboard/sales): faturamento, ticket médio e rankings por dia, semana ou mês
 - [Pedidos](https://vysesystem.com/dashboard/orders): vendas pendentes, concluídas e canceladas
+- [Entradas](https://vysesystem.com/dashboard/purchases): compras de fornecedores que repõem o estoque, com nota fiscal, custo pago e cancelamento (gerente e proprietário)
 - [Fiscal](https://vysesystem.com/dashboard/tax): relatórios e registros fiscais (ainda não disponível)
 - [Produtos](https://vysesystem.com/dashboard/register/products): código, preço de venda, custo unitário, estoque e peso
 - [Clientes](https://vysesystem.com/dashboard/register/clients): contato, CPF/CNPJ, endereço e etiquetas (novo, frequente, inativo)
@@ -46,15 +48,28 @@ Informações importantes:
 - Status de uma venda: `PENDING` (pendente), `COMPLETED` (concluída) e `CANCELLED` (cancelada).
 - Transições permitidas: pendente → concluída (baixa o estoque), pendente → cancelada, concluída → cancelada (devolve o estoque). Uma venda cancelada não muda mais.
 - O estoque nunca fica negativo: se faltar produto, a venda é recusada com erro 409.
+- A numeração das vendas, das entradas de mercadoria e dos caixas é sequencial por empresa (cada empresa começa do 1).
+- Toda mudança de estoque gera uma movimentação com o saldo resultante: venda, cancelamento de venda, entrada de mercadoria, cancelamento de entrada e ajuste manual (com motivo).
+- Entrada de mercadoria: registra a compra de um fornecedor, soma ao estoque e, por padrão, atualiza o custo unitário dos produtos. Cancelar a entrada tira do estoque o que ela somou (recusado se a mercadoria já foi vendida).
+- Caixa: cada usuário abre o próprio caixa com um valor inicial. Vendas concluídas por ele entram no caixa aberto. Sangria (retirada) e suprimento (reforço) têm motivo; a sangria não pode passar do dinheiro esperado na gaveta. No fechamento, informa-se o dinheiro contado e o sistema grava o esperado (abertura + suprimentos - sangrias + vendas em dinheiro) e a diferença.
+- Auditoria: cancelamentos de venda e de entrada, ajustes de estoque, exclusões de cadastros, fechamentos de caixa e mudanças de membros ficam registrados com quem fez e quando.
 
 ## API
 
 A API REST fica em `https://vysesystem.com/api`, recebe e devolve JSON e usa a sessão do navegador: o login grava o cookie `auth-token` (httpOnly, válido por 7 dias). O app desktop usa a mesma API e o mesmo cookie, guardado pelo processo principal do Electron. As rotas de dados agem sempre sobre a empresa ativa do usuário. Há limite de requisições: 10 a cada 15 minutos nas rotas de autenticação e 300 a cada 15 minutos nas demais.
 
 - `POST /api/auth/register`, `/api/auth/login`, `/api/auth/logout`, `/api/auth/forgot-password`, `/api/auth/reset-password`: cadastro, sessão e recuperação de senha
-- `GET /api/me`: usuário logado e empresa ativa
+- `GET|PATCH|DELETE /api/me`: usuário logado (com a empresa ativa e o papel nela), edição do perfil e exclusão da conta (exige a senha)
+- `POST /api/me/password`: troca a senha (exige a atual) e encerra as sessões dos outros dispositivos
 - `PATCH /api/company`: atualiza os dados da empresa ativa (nome, CNPJ, endereço, telefone, status aberta/fechada)
+- `GET|POST /api/company/members`, `PATCH|DELETE /api/company/members/{userId}`: membros da empresa e seus papéis (só proprietário; a empresa sempre mantém ao menos um proprietário)
 - `GET|POST /api/products`, `PATCH|DELETE /api/products/{id}`: produtos
+- `POST /api/products/{id}/stock`: ajuste manual de estoque (`quantity` com sinal e `reason`)
+- `GET /api/stock-movements?productId=&type=&from=&to=`: histórico de movimentação de estoque
+- `GET|POST /api/purchases`, `GET|PATCH /api/purchases/{id}`: entradas de mercadoria; o `PATCH` só cancela
+- `GET|POST /api/cash-registers`, `GET /api/cash-registers/current`, `GET /api/cash-registers/{id}`: caixas (abertura, caixa atual e detalhes com totais)
+- `POST /api/cash-registers/{id}/movements`, `POST /api/cash-registers/{id}/close`: sangria/suprimento e fechamento
+- `GET /api/audit-logs?action=&entity=&entityId=&from=&to=`: registros de auditoria
 - `GET|POST /api/clients`, `PATCH|DELETE /api/clients/{id}`: clientes
 - `GET|POST /api/employees`, `PATCH|DELETE /api/employees/{id}`: colaboradores
 - `GET|POST /api/suppliers`, `PATCH|DELETE /api/suppliers/{id}`: fornecedores
@@ -62,7 +77,9 @@ A API REST fica em `https://vysesystem.com/api`, recebe e devolve JSON e usa a s
 - `GET /api/sales/report?todayStart=&weekStart=&monthStart=&periodStart=`: relatório de vendas concluídas agregado no banco (datas ISO 8601 no fuso da loja; sem `periodStart`, todo o histórico)
 - `GET /api/sales/stats?from=&to=`: quantidade e valor das vendas por status
 
-As listagens (`GET` de produtos, clientes, colaboradores, fornecedores e vendas) são paginadas: aceitam `page` (a partir de 1), `pageSize` (padrão 20, máximo 100), `q` (busca por texto), `sortBy` e `order` (`asc`/`desc`), e respondem `{ items, page, pageSize, total, totalPages }`. Clientes aceitam também `tag`; vendas aceitam `status`, `from` e `to`.
+Rotas sem permissão para o papel do usuário respondem 403.
+
+As listagens (`GET` de produtos, clientes, colaboradores, fornecedores, vendas, entradas, caixas, movimentações e auditoria) são paginadas: aceitam `page` (a partir de 1), `pageSize` (padrão 20, máximo 100), `q` (busca por texto), `sortBy` e `order` (`asc`/`desc`), e respondem `{ items, page, pageSize, total, totalPages }`. Clientes aceitam também `tag`; vendas aceitam `status`, `from` e `to`.
 
 ## Legal
 

@@ -37,7 +37,7 @@ O instalador do sistema atual sai em `apps/desktop/release`: `.exe` (NSIS) no Wi
 
 ### Atualização automática
 
-O app instalado verifica novas versões nas [Releases do GitHub](https://github.com/caiovisuals/vysesystem/releases) ao abrir e a cada 4 horas (`src/main/updater.ts`, com `electron-updater`). A atualização é baixada em segundo plano e instalada quando o app é fechado, então o caixa nunca reinicia no meio de uma venda. Em modo de desenvolvimento nada é verificado; no app instalado, `VYSE_DISABLE_UPDATES=1` desliga a verificação.
+O app instalado verifica novas versões nas [Releases do GitHub](https://github.com/caiothedev/vysesystem/releases) ao abrir e a cada 4 horas (`src/main/updater.ts`, com `electron-updater`). A atualização é baixada em segundo plano e instalada quando o app é fechado, então o caixa nunca reinicia no meio de uma venda. Em modo de desenvolvimento nada é verificado; no app instalado, `VYSE_DISABLE_UPDATES=1` desliga a verificação.
 
 Para publicar uma versão:
 
@@ -76,5 +76,5 @@ Assim o token nunca chega ao JavaScript da página (o mesmo papel do cookie `htt
 - Impressão do cupom na impressora térmica (ESC/POS) e abertura da gaveta
 - Modo offline: registrar vendas sem internet (SQLite) e sincronizar depois
 
-by caiothedev<br/>
+by caiothedev<br />
 #desktop

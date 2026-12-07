@@ -21,5 +21,5 @@ Depois abra no Expo Go (QR code), no emulador Android (`a`) ou no simulador iOS 
 
 Os tipos de domínio vêm de `@vysesystem/types`, os mesmos usados no app web.
 
-by caiothedev<br/>
+by caiothedev<br />
 #mobile

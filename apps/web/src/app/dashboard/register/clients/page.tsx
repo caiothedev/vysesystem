@@ -23,11 +23,14 @@ import { SearchInput } from "@/_components/RegisterUi/SearchInput"
 import Combobox from "@/_components/RegisterUi/Combobox"
 import AddClient from "@/_components/RegisterUi/AddClient"
 import EditClient from "@/_components/RegisterUi/EditClient"
+import DeleteClient from "@/_components/RegisterUi/DeleteClient"
 import ClearFiltersButton from "@/_components/RegisterUi/ClearFiltersButton"
 import PaginationBar from "@/_components/RegisterUi/PaginationBar"
 
 import ModalAddClient from "@/_components/Modals/ModalAddClient"
 import ModalEditClient from "@/_components/Modals/ModalEditClient"
+import ModalConfirmDelete from "@/_components/Modals/ModalConfirmDelete"
+import { useAuth } from "@/_contexts/AuthContext"
 
 const NO_CLIENTS: Client[] = []
 const PAGE_SIZE = 20
@@ -60,6 +63,11 @@ export default function Clients() {
 
     const [isAddModalOpen, setIsAddModalOpen] = useState(false)
     const [isEditModalOpen, setIsEditModalOpen] = useState(false)
+    const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false)
+    const [deleteCount, setDeleteCount] = useState(0)
+
+    const { user } = useAuth()
+    const canDeleteRole = user?.activeRole !== "CASHIER"
 
     const [selectedClient, setSelectedClient] = useState<Client | null>(null)
 
@@ -169,13 +177,23 @@ export default function Clients() {
     }
 
     async function handleDelete() {
+        const ids = table.getSelectedRowModel().rows.map(row => row.original.id)
+        if (ids.length === 0) return
+
+        try {
+            await deleteClients.mutateAsync(ids)
+        } catch {
+            // O erro já foi exibido ao usuário; a lista é recarregada de qualquer forma
+        }
         setRowSelection({})
+        setIsDeleteModalOpen(false)
     }
 
     const canAdd = total < MAX_CLIENTS
 
     const selectedRowsCount = table.getSelectedRowModel().rows.length
     const canEdit = selectedRowsCount === 1
+    const canDelete = selectedRowsCount > 0 && !deleteClients.isPending
 
     return (
         <>
@@ -209,6 +227,7 @@ export default function Clients() {
                         />
                     </div>
                     <div className="flex flex-row items-center gap-2">
+                        {canDeleteRole && <DeleteClient onClick={() => { setDeleteCount(selectedRowsCount); setIsDeleteModalOpen(true) }} disabled={!canDelete} />}
                         <EditClient onClick={handleEditClick} disabled={!canEdit} />
                         <AddClient onClick={() => setIsAddModalOpen(true)} disabled={!canAdd} />
                     </div>
@@ -294,6 +313,13 @@ export default function Clients() {
                     setSelectedClient(null)
                 }}
                 onSave={handleUpdateClient}
+            />
+            <ModalConfirmDelete
+                open={isDeleteModalOpen}
+                title={deleteCount === 1 ? "Excluir cliente" : `Excluir ${deleteCount} clientes`}
+                description={`${deleteCount === 1 ? "O cliente selecionado será excluído" : "Os clientes selecionados serão excluídos"} permanentemente. As vendas continuam no histórico, com o nome do cliente.`}
+                onClose={() => setIsDeleteModalOpen(false)}
+                onConfirm={handleDelete}
             />
         </>
     )

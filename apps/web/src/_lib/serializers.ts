@@ -44,13 +44,13 @@ export function toProduct(product: Prisma.ProductModel): Product {
     }
 }
 
-export function toEmployee(employee: Prisma.EmployeeModel): Employee {
+export function toEmployee(employee: Prisma.EmployeeModel, options: { showSalary?: boolean } = {}): Employee {
     return {
         id: employee.id,
         name: employee.name,
         email: employee.email,
         phone: employee.phone,
-        salary: Number(employee.salary),
+        salary: options.showSalary === false ? undefined : Number(employee.salary),
         role: employee.role,
         hireDate: employee.hireDate,
         workShift: employee.workShift ?? undefined,
@@ -88,6 +88,7 @@ export function toSale(sale: SaleWithRelations): Sale {
         cashierName: sale.cashierName ?? sale.cashier?.name ?? undefined,
         customerId: sale.customerId ?? undefined,
         customerName: sale.customerName ?? sale.customer?.name ?? undefined,
+        cashRegisterId: sale.cashRegisterId ?? undefined,
         createdAt: sale.createdAt,
         items: sale.items.map(item => ({
             productId: item.productId ?? "",

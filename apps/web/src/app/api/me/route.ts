@@ -1,7 +1,8 @@
 import { cookies } from "next/headers"
 import { NextResponse } from "next/server"
-import { getUserFromSession } from "@/_lib/auth"
-import { handleError } from "@/_lib/api"
+import { deleteAccount, getUserFromSession, updateProfile } from "@/_lib/auth"
+import { handleError, parseBody, requireUser } from "@/_lib/api"
+import { deleteAccountSchema, updateProfileSchema } from "@/_lib/schemas"
 import { SESSION_COOKIE } from "@/_lib/session"
 
 export async function GET() {
@@ -16,6 +17,30 @@ export async function GET() {
         }
 
         return NextResponse.json(user)
+    } catch (error) {
+        return handleError(error)
+    }
+}
+
+export async function PATCH(req: Request) {
+    try {
+        const user = await requireUser()
+        const data = await parseBody(req, updateProfileSchema)
+        return NextResponse.json(await updateProfile(user.id, data))
+    } catch (error) {
+        return handleError(error)
+    }
+}
+
+export async function DELETE(req: Request) {
+    try {
+        const user = await requireUser()
+        const { password } = await parseBody(req, deleteAccountSchema)
+        await deleteAccount(user.id, password)
+
+        const response = new NextResponse(null, { status: 204 })
+        response.cookies.delete(SESSION_COOKIE)
+        return response
     } catch (error) {
         return handleError(error)
     }

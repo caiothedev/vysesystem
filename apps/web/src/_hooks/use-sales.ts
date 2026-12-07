@@ -30,12 +30,13 @@ export function useSale(id: string | undefined) {
     })
 }
 
-// Vendas mexem no estoque, então os produtos também são recarregados
 function useInvalidateSales() {
     const queryClient = useQueryClient()
     return () => Promise.all([
         queryClient.invalidateQueries({ queryKey: salesQueryKey }),
         queryClient.invalidateQueries({ queryKey: ["products"] }),
+        queryClient.invalidateQueries({ queryKey: ["stock-movements"] }),
+        queryClient.invalidateQueries({ queryKey: ["cash-registers"] }),
     ])
 }
 

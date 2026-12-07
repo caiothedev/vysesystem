@@ -2,7 +2,9 @@ import "server-only"
 import { cookies } from "next/headers"
 import { NextResponse } from "next/server"
 import { z } from "zod"
+import type { MemberRole, PublicUser } from "@vysesystem/types"
 import { getUserFromSession } from "@/_lib/auth"
+import { can, type Permission } from "@/_lib/permissions"
 import { HttpError } from "@/_lib/errors"
 import { SESSION_COOKIE } from "@/_lib/session"
 export { HttpError }
@@ -30,13 +32,30 @@ export async function parseBody<T extends z.ZodType>(req: Request, schema: T): P
     return schema.parse(await req.json())
 }
 
-// Empresa ativa do usuário logado; todos os dados do painel são filtrados por ela
-export async function requireCompanyId(): Promise<string> {
+// Usuário logado, ou 401
+export async function requireUser(): Promise<PublicUser> {
     const cookieStore = await cookies()
     const user = await getUserFromSession(cookieStore.get(SESSION_COOKIE)?.value)
-
     if (!user) throw new HttpError("Não autenticado", 401)
-    if (!user.activeCompanyId) throw new HttpError("Nenhuma empresa ativa selecionada", 400)
+    return user
+}
 
-    return user.activeCompanyId
+// Quem está agindo e em qual empresa. Os nomes vão para os registros de auditoria e de movimentação
+export type AccessContext = {
+    userId: string
+    userName: string
+    companyId: string
+    role: MemberRole
+}
+
+// Empresa ativa do usuário logado, com o papel dele nela; todos os dados do painel são filtrados por ela.
+// Com permission, responde 403 se o papel não a tiver.
+export async function requireAccess(permission?: Permission): Promise<AccessContext> {
+    const user = await requireUser()
+    if (!user.activeCompanyId || !user.activeRole) throw new HttpError("Nenhuma empresa ativa selecionada", 400)
+    if (permission && !can(user.activeRole, permission)) {
+        throw new HttpError("Você não tem permissão para esta ação", 403)
+    }
+
+    return { userId: user.id, userName: user.name, companyId: user.activeCompanyId, role: user.activeRole }
 }

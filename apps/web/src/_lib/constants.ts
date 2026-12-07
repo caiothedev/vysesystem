@@ -1,4 +1,4 @@
-import type { PaymentMethod, WorkShift } from "@vysesystem/types"
+import type { PaymentMethod, PurchaseStatus, StockMovementType, WorkShift } from "@vysesystem/types"
 export { PASSWORD_MIN_LENGTH } from "@vysesystem/schemas"
 
 export const clientTags: { label: string; value: string }[] = [
@@ -21,3 +21,23 @@ export const paymentMethods: { label: string; value: PaymentMethod }[] = [
     { label: "Cartão de Débito", value: "DEBIT_CARD" },
     { label: "Carteira Digital", value: "DIGITAL_WALLETS" },
 ]
+
+export const stockMovementTypes: Record<StockMovementType, string> = {
+    SALE: "Venda",
+    SALE_CANCELLATION: "Venda cancelada",
+    PURCHASE: "Entrada de mercadoria",
+    PURCHASE_CANCELLATION: "Entrada cancelada",
+    ADJUSTMENT: "Ajuste",
+}
+
+export const purchaseStatuses: Record<PurchaseStatus, { label: string, className: string }> = {
+    RECEIVED: { label: "Recebida", className: "text-green-500" },
+    CANCELLED: { label: "Cancelada", className: "text-red-500" },
+}
+
+// Motivos comuns de ajuste manual de estoque (atalhos no formulário)
+export const stockAdjustmentReasons = ["Inventário", "Avaria", "Perda", "Vencimento", "Devolução de cliente", "Consumo interno"]
+
+export function paymentMethodLabel(method: PaymentMethod): string {
+    return paymentMethods.find(item => item.value === method)?.label ?? method
+}

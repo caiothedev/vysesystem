@@ -12,7 +12,8 @@ export const users: User[] = [
         image: "/uploads/profile.png",
         password: PASSWORD_HASH,
         companies: [companys[0], companys[1]],
-        activeCompanyId: "1"
+        activeCompanyId: "1",
+        activeRole: "OWNER"
     },
     {
         id: "2",
@@ -22,7 +23,8 @@ export const users: User[] = [
         image: "/uploads/profile.png",
         password: PASSWORD_HASH,
         companies: [companys[1]],
-        activeCompanyId: "2"
+        activeCompanyId: "2",
+        activeRole: "OWNER"
     },
     {
         id: "3",
@@ -32,6 +34,7 @@ export const users: User[] = [
         image: "/uploads/profile.png",
         password: PASSWORD_HASH,
         companies: [companys[2]],
-        activeCompanyId: "3"
+        activeCompanyId: "3",
+        activeRole: "OWNER"
     },
 ]

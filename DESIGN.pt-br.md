@@ -1,4 +1,4 @@
-# DESIGN
+# DESIGN - ᴘᴛ
 
 Este documento descreve a linguagem visual do VyseSystem tal como ela existe hoje no código. Ele serve de referência para quem vai criar telas novas (pessoas ou agentes de IA) nos três apps do monorepo:
 
@@ -288,5 +288,5 @@ Coisas que o código atual faz de forma inconsistente e que valem alinhar quando
 6. **Mobile (Expo)** ainda não aplica a paleta nem a fonte Geologica.
 7. Hex soltos na landing (seção 2.4).
 
-by caiothedev<br/>
+by caiothedev<br />
 #design #layouts #guide

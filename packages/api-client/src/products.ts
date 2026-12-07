@@ -1,5 +1,5 @@
 import { ListParams, Paginated, Product } from "@vysesystem/types"
-import type { ProductInput } from "@vysesystem/schemas"
+import type { ProductInput, StockAdjustmentInput } from "@vysesystem/schemas"
 import { request } from "./http"
 import { mapPage, toQuery } from "./query"
 
@@ -29,4 +29,11 @@ export async function updateProduct(id: string, data: Partial<ProductInput>) {
 
 export function deleteProduct(id: string) {
     return request<null>(`/api/products/${id}`, { method: "DELETE" })
+}
+
+export async function adjustStock(id: string, data: StockAdjustmentInput) {
+    return reviveProduct(await request<Product>(`/api/products/${id}/stock`, {
+        method: "POST",
+        body: JSON.stringify(data),
+    }))
 }

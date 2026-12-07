@@ -1,0 +1,24 @@
+export type AuditAction =
+    | "SALE_CANCELLED"
+    | "STOCK_ADJUSTED"
+    | "CLIENT_DELETED"
+    | "PRODUCT_DELETED"
+    | "EMPLOYEE_DELETED"
+    | "SUPPLIER_DELETED"
+    | "PURCHASE_CANCELLED"
+    | "CASH_REGISTER_CLOSED"
+    | "MEMBER_ADDED"
+    | "MEMBER_ROLE_CHANGED"
+    | "MEMBER_REMOVED"
+
+export type AuditLogEntry = {
+    id: string
+    action: AuditAction
+    entity: string
+    entityId?: string
+    summary: string
+    details?: Record<string, unknown>
+    userId?: string
+    userName: string
+    createdAt: string
+}

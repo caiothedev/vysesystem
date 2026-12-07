@@ -14,6 +14,7 @@ import ProductEntry from "@/_components/PosUi/ProductEntry"
 import CartTable, { type CartItem } from "@/_components/PosUi/CartTable"
 import ModalSaleSuccess from "@/_components/PosUi/ModalSaleSuccess"
 import ClientPicker from "@/_components/PosUi/ClientPicker"
+import CashRegisterBar from "@/_components/CashUi/CashRegisterBar"
 
 const NO_EMPLOYEES: Employee[] = []
 // Operadores de caixa cabem numa lista só; produtos e clientes são buscados no servidor
@@ -132,131 +133,134 @@ export default function Dashboard() {
 
 	return (
 		<>
-			<div className="w-full h-full p-[18px] grid grid-cols-1 lg:grid-cols-[minmax(0,3fr)_minmax(320px,2fr)] gap-[18px] overflow-y-auto">
-				{/* Lançamento de itens */}
-				<div className="flex flex-col gap-[15px] min-w-0">
-					<ProductEntry
-						searchRef={searchRef}
-						onAdd={addItem}
-					/>
-					<div className="flex flex-col gap-2 p-4 border-2 border-[var(--foreground)] rounded-[15px]">
-						<div className="flex flex-row items-center justify-between">
-							<h2 className="text-xl font-semibold">Pedido de Venda</h2>
-							{cart.length > 0 && (
-								<button type="button" onClick={clearSale} className="text-[14px] text-[var(--sub-text)] hover:text-red-400 transition-fast cursor-pointer">
-									Limpar pedido
-								</button>
-							)}
-						</div>
-						<CartTable items={cart} onChangeQuantity={changeQuantity} onRemove={removeItem} />
-					</div>
-				</div>
-				{/* Fechamento */}
-				<div className="flex flex-col gap-[15px] p-4 border-2 border-[var(--foreground)] rounded-[15px] h-fit">
-					<div className="flex flex-col gap-1">
-						<span className="text-[14px] text-[var(--sub-text)]">Cliente</span>
-						<ClientPicker value={customer} onChange={setCustomer} />
-					</div>
-					<label className="flex flex-col gap-1">
-						<span className="text-[14px] text-[var(--sub-text)]">Operador de caixa</span>
-						<select value={cashierId} onChange={(e) => setCashierId(e.target.value)} className={fieldClass}>
-							<option value="" className="bg-[var(--background)]">Não informado</option>
-							{employees.map(employee => (
-								<option key={employee.id} value={employee.id} className="bg-[var(--background)]">{employee.name}</option>
-							))}
-						</select>
-					</label>
-					<div className="flex flex-col gap-1">
-						<span className="text-[14px] text-[var(--sub-text)]">Forma de pagamento</span>
-						<div role="radiogroup" className="grid grid-cols-2 gap-2">
-							{paymentMethods.map(method => (
-								<button
-									key={method.value}
-									type="button"
-									role="radio"
-									aria-checked={paymentMethod === method.value}
-									onClick={() => setPaymentMethod(method.value)}
-									className={clsx(
-										"px-3 py-2 border-2 rounded-[15px] text-[14px] transition-normal cursor-pointer",
-										paymentMethod === method.value
-											? "bg-[var(--middleground)] border-[var(--middleground)]"
-											: "border-[var(--foreground)] hover:border-[var(--middleground)]",
-									)}
-								>
-									{method.label}
-								</button>
-							))}
+			<div className="w-full h-full p-[18px] flex flex-col gap-[18px] overflow-y-auto">
+				<CashRegisterBar />
+				<div className="grid grid-cols-1 lg:grid-cols-[minmax(0,3fr)_minmax(320px,2fr)] gap-[18px]">
+					{/* Lançamento de itens */}
+					<div className="flex flex-col gap-[15px] min-w-0">
+						<ProductEntry
+							searchRef={searchRef}
+							onAdd={addItem}
+						/>
+						<div className="flex flex-col gap-2 p-4 border-2 border-[var(--foreground)] rounded-[15px]">
+							<div className="flex flex-row items-center justify-between">
+								<h2 className="text-xl font-semibold">Pedido de Venda</h2>
+								{cart.length > 0 && (
+									<button type="button" onClick={clearSale} className="text-[14px] text-[var(--sub-text)] hover:text-red-400 transition-fast cursor-pointer">
+										Limpar pedido
+									</button>
+								)}
+							</div>
+							<CartTable items={cart} onChangeQuantity={changeQuantity} onRemove={removeItem} />
 						</div>
 					</div>
-					<div className="grid grid-cols-2 gap-3">
+					{/* Fechamento */}
+					<div className="flex flex-col gap-[15px] p-4 border-2 border-[var(--foreground)] rounded-[15px] h-fit">
+						<div className="flex flex-col gap-1">
+							<span className="text-[14px] text-[var(--sub-text)]">Cliente</span>
+							<ClientPicker value={customer} onChange={setCustomer} />
+						</div>
 						<label className="flex flex-col gap-1">
-							<span className="text-[14px] text-[var(--sub-text)]">Desconto (R$)</span>
-							<input
-								type="number"
-								min={0}
-								step="0.01"
-								inputMode="decimal"
-								placeholder="0,00"
-								value={discountText}
-								onChange={(e) => setDiscountText(e.target.value)}
-								className={fieldClass}
-							/>
-							{discountError && <span role="alert" className="text-[13px] text-red-400">{discountError}</span>}
+							<span className="text-[14px] text-[var(--sub-text)]">Operador de caixa</span>
+							<select value={cashierId} onChange={(e) => setCashierId(e.target.value)} className={fieldClass}>
+								<option value="" className="bg-[var(--background)]">Não informado</option>
+								{employees.map(employee => (
+									<option key={employee.id} value={employee.id} className="bg-[var(--background)]">{employee.name}</option>
+								))}
+							</select>
 						</label>
-						{paymentMethod === "MONEY" && (
+						<div className="flex flex-col gap-1">
+							<span className="text-[14px] text-[var(--sub-text)]">Forma de pagamento</span>
+							<div role="radiogroup" className="grid grid-cols-2 gap-2">
+								{paymentMethods.map(method => (
+									<button
+										key={method.value}
+										type="button"
+										role="radio"
+										aria-checked={paymentMethod === method.value}
+										onClick={() => setPaymentMethod(method.value)}
+										className={clsx(
+											"px-3 py-2 border-2 rounded-[15px] text-[14px] transition-normal cursor-pointer",
+											paymentMethod === method.value
+												? "bg-[var(--middleground)] border-[var(--middleground)]"
+												: "border-[var(--foreground)] hover:border-[var(--middleground)]",
+										)}
+									>
+										{method.label}
+									</button>
+								))}
+							</div>
+						</div>
+						<div className="grid grid-cols-2 gap-3">
 							<label className="flex flex-col gap-1">
-								<span className="text-[14px] text-[var(--sub-text)]">Valor recebido (R$)</span>
+								<span className="text-[14px] text-[var(--sub-text)]">Desconto (R$)</span>
 								<input
 									type="number"
 									min={0}
 									step="0.01"
 									inputMode="decimal"
 									placeholder="0,00"
-									value={receivedText}
-									onChange={(e) => setReceivedText(e.target.value)}
+									value={discountText}
+									onChange={(e) => setDiscountText(e.target.value)}
 									className={fieldClass}
 								/>
-								{receivedError && <span role="alert" className="text-[13px] text-red-400">{receivedError}</span>}
+								{discountError && <span role="alert" className="text-[13px] text-red-400">{discountError}</span>}
 							</label>
-						)}
-					</div>
-					<div className="flex flex-col gap-2 bg-[var(--foreground)] p-4 rounded-[15px]">
-						<div className="flex flex-row justify-between">
-							<span className="text-[var(--sub-text)]">Subtotal ({itemsCount} {itemsCount === 1 ? "item" : "itens"})</span>
-							<span>{formatCurrency(subtotal)}</span>
+							{paymentMethod === "MONEY" && (
+								<label className="flex flex-col gap-1">
+									<span className="text-[14px] text-[var(--sub-text)]">Valor recebido (R$)</span>
+									<input
+										type="number"
+										min={0}
+										step="0.01"
+										inputMode="decimal"
+										placeholder="0,00"
+										value={receivedText}
+										onChange={(e) => setReceivedText(e.target.value)}
+										className={fieldClass}
+									/>
+									{receivedError && <span role="alert" className="text-[13px] text-red-400">{receivedError}</span>}
+								</label>
+							)}
 						</div>
-						<div className="flex flex-row justify-between">
-							<span className="text-[var(--sub-text)]">Desconto</span>
-							<span>- {formatCurrency(discountError ? 0 : discount)}</span>
-						</div>
-						<div className="flex flex-row justify-between text-2xl font-semibold pt-1">
-							<span>Total</span>
-							<span className="text-[var(--text-head)]">{formatCurrency(discountError ? subtotal : total)}</span>
-						</div>
-						{paymentMethod === "MONEY" && change > 0 && (
-							<div className="flex flex-row justify-between text-lg">
-								<span className="text-[var(--sub-text)]">Troco</span>
-								<span>{formatCurrency(change)}</span>
+						<div className="flex flex-col gap-2 bg-[var(--foreground)] p-4 rounded-[15px]">
+							<div className="flex flex-row justify-between">
+								<span className="text-[var(--sub-text)]">Subtotal ({itemsCount} {itemsCount === 1 ? "item" : "itens"})</span>
+								<span>{formatCurrency(subtotal)}</span>
 							</div>
-						)}
-					</div>
-					<div className="flex flex-col gap-2">
-						<button
-							type="button"
-							disabled={!canSubmit}
-							onClick={() => submit("COMPLETED")}
-							className="w-full py-3 bg-[var(--text-head)] text-[var(--background)] font-semibold rounded-[15px] transition-normal enabled:hover:brightness-90 enabled:cursor-pointer disabled:opacity-40"
-						>
-							{createSale.isPending ? "Registrando" : "Finalizar venda"} <kbd className="text-[12px] font-normal">F9</kbd>
-						</button>
-						<button
-							type="button"
-							disabled={!canSubmit}
-							onClick={() => submit("PENDING")}
-							className="w-full py-2 bg-[var(--foreground)] hover:bg-[var(--middleground)] rounded-[15px] transition-normal disabled:text-[var(--sub-text)] enabled:cursor-pointer"
-						>
-							Salvar como pendente
-						</button>
+							<div className="flex flex-row justify-between">
+								<span className="text-[var(--sub-text)]">Desconto</span>
+								<span>- {formatCurrency(discountError ? 0 : discount)}</span>
+							</div>
+							<div className="flex flex-row justify-between text-2xl font-semibold pt-1">
+								<span>Total</span>
+								<span className="text-[var(--text-head)]">{formatCurrency(discountError ? subtotal : total)}</span>
+							</div>
+							{paymentMethod === "MONEY" && change > 0 && (
+								<div className="flex flex-row justify-between text-lg">
+									<span className="text-[var(--sub-text)]">Troco</span>
+									<span>{formatCurrency(change)}</span>
+								</div>
+							)}
+						</div>
+						<div className="flex flex-col gap-2">
+							<button
+								type="button"
+								disabled={!canSubmit}
+								onClick={() => submit("COMPLETED")}
+								className="w-full py-3 bg-[var(--text-head)] text-[var(--background)] font-semibold rounded-[15px] transition-normal enabled:hover:brightness-90 enabled:cursor-pointer disabled:opacity-40"
+							>
+								{createSale.isPending ? "Registrando" : "Finalizar venda"} <kbd className="text-[12px] font-normal">F9</kbd>
+							</button>
+							<button
+								type="button"
+								disabled={!canSubmit}
+								onClick={() => submit("PENDING")}
+								className="w-full py-2 bg-[var(--foreground)] hover:bg-[var(--middleground)] rounded-[15px] transition-normal disabled:text-[var(--sub-text)] enabled:cursor-pointer"
+							>
+								Salvar como pendente
+							</button>
+						</div>
 					</div>
 				</div>
 			</div>

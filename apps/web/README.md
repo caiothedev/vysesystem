@@ -17,5 +17,5 @@ npm run dev
 
 Os tipos de domínio vêm de `@vysesystem/types`, os mesmos usados no app web.
 
-by caiothedev<br/>
+by caiothedev<br />
 #web

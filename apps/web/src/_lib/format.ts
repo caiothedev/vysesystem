@@ -22,3 +22,10 @@ export function formatCnpj(cnpj: string) {
     if (digits.length !== 14) return cnpj
     return digits.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5")
 }
+
+const dateTimeFormatter = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" })
+
+// Data e hora no fuso do navegador (registro de quando algo aconteceu)
+export function formatDateTime(date: Date | string) {
+    return dateTimeFormatter.format(typeof date === "string" ? new Date(date) : date)
+}

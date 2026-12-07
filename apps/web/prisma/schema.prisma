@@ -8,18 +8,24 @@ datasource db {
 }
 
 model User {
-    id              String    @id @default(uuid())
-    name            String
-    username        String    @unique
-    email           String    @unique
-    image           String?
-    password        String
-    sessionVersion  Int       @default(0)
-    activeCompanyId String?
-    activeCompany   Company?  @relation("ActiveCompany", fields: [activeCompanyId], references: [id], onDelete: SetNull)
-    companies       Company[] @relation("CompanyMembers")
-    resetTokens     PasswordResetToken[]
-    createdAt       DateTime  @default(now())
+    id                  String    @id @default(uuid())
+    name                String
+    username            String    @unique
+    email               String    @unique
+    image               String?
+    password            String
+    sessionVersion      Int       @default(0)
+    activeCompanyId     String?
+    activeCompany       Company?  @relation("ActiveCompany", fields: [activeCompanyId], references: [id], onDelete: SetNull)
+    companies           Company[] @relation("CompanyMembers")
+    resetTokens         PasswordResetToken[]
+    auditLogs           AuditLog[]
+    stockMovements      StockMovement[]
+    purchases           Purchase[]
+    cashRegistersOpened CashRegister[]       @relation("CashRegisterOpenedBy")
+    cashRegistersClosed CashRegister[]       @relation("CashRegisterClosedBy")
+    cashMovements       CashMovement[]
+    createdAt           DateTime  @default(now())
 }
 
 model PasswordResetToken {
@@ -35,21 +41,26 @@ model PasswordResetToken {
 }
 
 model Company {
-    id        String        @id @default(uuid())
-    name      String
-    image     String        @default("/uploads/profile.png")
-    cnpj      String        @default("")
-    address   String        @default("")
-    phone     String        @default("")
-    status    CompanyStatus @default(open)
-    createdAt DateTime      @default(now())
-    members   User[]        @relation("CompanyMembers")
-    activeFor User[]        @relation("ActiveCompany")
-    clients   Client[]
-    products  Product[]
-    employees Employee[]
-    suppliers Supplier[]
-    sales     Sale[]
+    id                  String        @id @default(uuid())
+    name                String
+    image               String        @default("/uploads/profile.png")
+    cnpj                String        @default("")
+    address             String        @default("")
+    phone               String        @default("")
+    status              CompanyStatus @default(open)
+    createdAt           DateTime      @default(now())
+    members             User[]        @relation("CompanyMembers")
+    activeFor           User[]        @relation("ActiveCompany")
+    clients             Client[]
+    products            Product[]
+    employees           Employee[]
+    suppliers           Supplier[]
+    sales               Sale[]
+    auditLogs           AuditLog[]
+    stockMovements      StockMovement[]
+    purchases           Purchase[]
+    cashRegisters       CashRegister[]
+    cashMovements       CashMovement[]
 }
 
 enum CompanyStatus {
@@ -87,6 +98,8 @@ model Product {
     weight          Decimal    @default(0) @db.Decimal(10, 3)
     createdAt       DateTime   @default(now())
     saleItems       SaleItem[]
+    purchaseItems   PurchaseItem[]
+    stockMovements  StockMovement[]
 
     @@unique([companyId, code])
 }
@@ -122,28 +135,32 @@ model Supplier {
     cnpj      String?
     email     String?
     phone     String?
+    purchases Purchase[]
 
     @@index([companyId, name])
 }
 
 model Sale {
-    id            String        @id @default(uuid())
-    companyId     String
-    company       Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
-    number        Int           @default(autoincrement())
-    subtotal      Decimal       @db.Decimal(12, 2)
-    discount      Decimal       @default(0) @db.Decimal(12, 2)
-    total         Decimal       @db.Decimal(12, 2)
-    paymentMethod PaymentMethod
-    status        SaleStatus    @default(PENDING)
-    cashierId     String?
-    cashier       Employee?     @relation(fields: [cashierId], references: [id], onDelete: SetNull)
-    cashierName   String?
-    customerId    String?
-    customer      Client?       @relation(fields: [customerId], references: [id], onDelete: SetNull)
-    customerName  String?
-    createdAt     DateTime      @default(now())
-    items         SaleItem[]
+    id              String        @id @default(uuid())
+    companyId       String
+    company         Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+    number          Int           @default(autoincrement())
+    subtotal        Decimal       @db.Decimal(12, 2)
+    discount        Decimal       @default(0) @db.Decimal(12, 2)
+    total           Decimal       @db.Decimal(12, 2)
+    paymentMethod   PaymentMethod
+    status          SaleStatus    @default(PENDING)
+    cashierId       String?
+    cashier         Employee?     @relation(fields: [cashierId], references: [id], onDelete: SetNull)
+    cashierName     String?
+    customerId      String?
+    customer        Client?       @relation(fields: [customerId], references: [id], onDelete: SetNull)
+    customerName    String?
+    cashRegisterId  String?
+    cashRegister    CashRegister?   @relation(fields: [cashRegisterId], references: [id], onDelete: SetNull)
+    createdAt       DateTime        @default(now())
+    items           SaleItem[]
+    stockMovements  StockMovement[]
 
     @@index([companyId, createdAt])
     @@index([companyId, status, createdAt])
@@ -176,4 +193,153 @@ enum PaymentMethod {
     CREDIT_CARD
     DEBIT_CARD
     DIGITAL_WALLETS
+}
+
+model AuditLog {
+    id        String   @id @default(uuid())
+    companyId String
+    company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+    userId    String?
+    user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+    userName  String
+    action    String
+    entity    String
+    entityId  String?
+    summary   String
+    details   Json?
+    createdAt DateTime @default(now())
+
+    @@index([companyId, createdAt])
+    @@index([companyId, action, createdAt])
+}
+
+model StockMovement {
+    id           String            @id @default(uuid())
+    companyId    String
+    company      Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
+    productId    String?
+    product      Product?          @relation(fields: [productId], references: [id], onDelete: SetNull)
+    productName  String
+    type         StockMovementType
+    quantity     Int
+    balanceAfter Int
+    reason       String?
+    saleId       String?
+    sale         Sale?             @relation(fields: [saleId], references: [id], onDelete: SetNull)
+    purchaseId   String?
+    purchase     Purchase?         @relation(fields: [purchaseId], references: [id], onDelete: SetNull)
+    userId       String?
+    user         User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
+    userName     String?
+    createdAt    DateTime          @default(now())
+
+    @@index([companyId, createdAt])
+    @@index([productId, createdAt])
+}
+
+enum StockMovementType {
+    SALE
+    SALE_CANCELLATION
+    PURCHASE
+    PURCHASE_CANCELLATION
+    ADJUSTMENT
+}
+
+model Purchase {
+    id             String          @id @default(uuid())
+    companyId      String
+    company        Company         @relation(fields: [companyId], references: [id], onDelete: Cascade)
+    number         Int
+    supplierId     String?
+    supplier       Supplier?       @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+    supplierName   String
+    invoiceNumber  String?
+    notes          String?
+    total          Decimal         @db.Decimal(12, 2)
+    status         PurchaseStatus  @default(RECEIVED)
+    userId         String?
+    user           User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
+    userName       String?
+    createdAt      DateTime        @default(now())
+    items          PurchaseItem[]
+    stockMovements StockMovement[]
+
+    @@unique([companyId, number])
+    @@index([companyId, createdAt])
+    @@index([supplierId])
+}
+
+enum PurchaseStatus {
+    RECEIVED
+    CANCELLED
+}
+
+model PurchaseItem {
+    id          String   @id @default(uuid())
+    purchaseId  String
+    purchase    Purchase @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+    productId   String?
+    product     Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+    productName String
+    quantity    Int
+    unitCost    Decimal  @db.Decimal(12, 2)
+    total       Decimal  @db.Decimal(12, 2)
+
+    @@index([purchaseId])
+    @@index([productId])
+}
+
+model CashRegister {
+    id             String             @id @default(uuid())
+    companyId      String
+    company        Company            @relation(fields: [companyId], references: [id], onDelete: Cascade)
+    number         Int
+    status         CashRegisterStatus @default(OPEN)
+    // "companyId:userId" enquanto aberto, null depois: o unique garante um caixa aberto por usuário
+    openKey        String?            @unique
+    openedById     String?
+    openedBy       User?              @relation("CashRegisterOpenedBy", fields: [openedById], references: [id], onDelete: SetNull)
+    openedByName   String
+    openingAmount  Decimal            @db.Decimal(12, 2)
+    openedAt       DateTime           @default(now())
+    closedById     String?
+    closedBy       User?              @relation("CashRegisterClosedBy", fields: [closedById], references: [id], onDelete: SetNull)
+    closedByName   String?
+    closedAt       DateTime?
+    expectedAmount Decimal?           @db.Decimal(12, 2)
+    closingAmount  Decimal?           @db.Decimal(12, 2)
+    difference     Decimal?           @db.Decimal(12, 2)
+    notes          String?
+    movements      CashMovement[]
+    sales          Sale[]
+
+    @@unique([companyId, number])
+    @@index([companyId, openedAt])
+}
+
+enum CashRegisterStatus {
+    OPEN
+    CLOSED
+}
+
+model CashMovement {
+    id             String           @id @default(uuid())
+    companyId      String
+    company        Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+    cashRegisterId String
+    cashRegister   CashRegister     @relation(fields: [cashRegisterId], references: [id], onDelete: Cascade)
+    type           CashMovementType
+    amount         Decimal          @db.Decimal(12, 2)
+    reason         String
+    userId         String?
+    user           User?            @relation(fields: [userId], references: [id], onDelete: SetNull)
+    userName       String
+    createdAt      DateTime         @default(now())
+
+    @@index([cashRegisterId, createdAt])
+}
+
+enum CashMovementType {
+    WITHDRAWAL
+    DEPOSIT
 }
