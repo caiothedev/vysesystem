@@ -5,8 +5,8 @@ import Image from "next/image"
 import IntegrateButton from "@/_components/ClientsUi/IntegrateButton"
 
 export const metadata: Metadata = {
-	title: "VyseSystem - Clientes",
-    description: "Conheça os comércios que gerenciam vendas, clientes e estoque com a VyseSystem.",
+	title: "Vysesystem - Clientes",
+    description: "Conheça os comércios que gerenciam vendas, clientes e estoque com a Vysesystem.",
 }
 
 type ClientLogo = {

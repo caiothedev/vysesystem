@@ -1,6 +1,6 @@
 # CONTRIBUIÇÃO - ᴘᴛ
 
-Obrigado pelo interesse em contribuir! O VyseSystem é um projeto de estudo, sem fins lucrativos, então toda contribuição, de correção de texto a novas telas, é bem-vinda.
+Obrigado pelo interesse em contribuir! O Vysesystem é um projeto de estudo, sem fins lucrativos, então toda contribuição, de correção de texto a novas telas, é bem-vinda.
 
 ## Sumário
 

@@ -1,7 +1,7 @@
 import { Metadata } from "next"
 
 export const metadata: Metadata = {
-	title: "Erro 404 - VyseSystem",
+	title: "Erro 404 - Vysesystem",
 }
 
 export default function NotFound() {

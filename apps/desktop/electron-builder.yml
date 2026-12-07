@@ -1,5 +1,5 @@
 appId: com.vysesystem.desktop
-productName: VyseSystem
+productName: Vysesystem
 directories:
   buildResources: resources
   output: release
@@ -13,7 +13,7 @@ win:
 nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
-  shortcutName: VyseSystem
+  shortcutName: Vysesystem
 mac:
   target:
     - dmg

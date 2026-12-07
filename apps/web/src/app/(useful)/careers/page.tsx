@@ -2,7 +2,7 @@ import { Metadata } from "next"
 import Link from "next/link"
 
 export const metadata: Metadata = {
-	title: "VyseSystem - Carreiras",
+	title: "Vysesystem - Carreiras",
     description: "Venha construir com a gente a plataforma que automatiza a receita de milhares de comércios.",
 }
 

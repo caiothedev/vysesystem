@@ -2,7 +2,7 @@
   "name": "vysesystem-desktop",
   "version": "0.1.0",
   "private": true,
-  "description": "Aplicativo desktop (Electron) do VYSESYSTEM para o caixa",
+  "description": "Aplicativo desktop (Electron) do Vysesystem para o caixa",
   "author": "caiothedev",
   "main": "./out/main/index.js",
   "scripts": {

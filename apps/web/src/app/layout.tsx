@@ -1,9 +1,9 @@
-import "./globals.css"
 import type { Metadata } from "next"
 import { Geologica } from "next/font/google"
 import Script from "next/script"
 import { AuthProvider } from "@/_contexts/AuthContext"
 import { QueryProvider } from "@/_contexts/QueryProvider"
+import "./globals.css"
 
 const geologica = Geologica({
     subsets: ["latin"],
@@ -12,7 +12,7 @@ const geologica = Geologica({
 })
 
 export const metadata: Metadata = {
-    title: "VyseSystem",
+    title: "Vysesystem",
     description: "Usado por milhares de clientes! O sistema ERP que conecta todas as áreas da sua empresa de ponta a ponta.",
     keywords: [
         "vysesystem", "pdv", "caiothedev",
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
             url: "https://vysesystem.com/ogimage.png",
             width: 2400,
             height: 1260,
-            alt: "Preview do VyseSystem",
+            alt: "Preview do Vysesystem",
             type: "image/png"
         }],
         countryName: "Brasil",
@@ -51,7 +51,7 @@ export const metadata: Metadata = {
     },
     other: {
         "google": "notranslate",
-        "application-name": "VyseSystem",
+        "application-name": "Vysesystem",
     }
 }
 
@@ -60,13 +60,13 @@ const schema = {
     "@graph": [
         {
             "@type": "Organization",
-            "name": "VyseSystem",
+            "name": "Vysesystem",
             "url": "https://vysesystem.com",
             "logo": "https://vysesystem.com/logo.png"
         },
         {
             "@type": "SoftwareApplication",
-            "name": "VyseSystem ERP, PDV, CRM",
+            "name": "Vysesystem ERP, PDV, CRM",
             "applicationCategory": "BusinessApplication",
             "operatingSystem": "Web",
             "url": "https://vysesystem.com",

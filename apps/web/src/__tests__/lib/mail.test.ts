@@ -12,7 +12,7 @@ describe("sendPasswordResetEmail", () => {
 
     it("envia pelo Resend quando a chave e o remetente estão definidos", async () => {
         vi.stubEnv("RESEND_API_KEY", "re_teste")
-        vi.stubEnv("MAIL_FROM", "VyseSystem <nao-responda@exemplo.com>")
+        vi.stubEnv("MAIL_FROM", "Vysesystem <nao-responda@exemplo.com>")
         const fetchMock = vi.fn().mockResolvedValue(new Response("{}", { status: 200 }))
         vi.stubGlobal("fetch", fetchMock)
 
@@ -24,7 +24,7 @@ describe("sendPasswordResetEmail", () => {
         expect(init.headers.Authorization).toBe("Bearer re_teste")
         const body = JSON.parse(init.body)
         expect(body.to).toEqual(["caio@exemplo.com"])
-        expect(body.from).toBe("VyseSystem <nao-responda@exemplo.com>")
+        expect(body.from).toBe("Vysesystem <nao-responda@exemplo.com>")
         expect(body.text).toContain(URL_RESET)
         // O link vai escapado no HTML
         expect(body.html).toContain("token=abc&amp;x=&lt;b&gt;")

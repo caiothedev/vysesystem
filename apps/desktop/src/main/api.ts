@@ -32,7 +32,7 @@ export async function apiRequest(rawPath: unknown, rawInit: unknown): Promise<Ap
     const token = getSessionToken()
     const headers: Record<string, string> = {
         "Content-Type": "application/json",
-        "User-Agent": `VyseSystem-Desktop/${app.getVersion()}`,
+        "User-Agent": `Vysesystem-Desktop/${app.getVersion()}`,
     }
     if (token) headers.Cookie = `${SESSION_COOKIE}=${token}`
 

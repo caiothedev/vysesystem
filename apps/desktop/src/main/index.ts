@@ -5,7 +5,7 @@ import { apiRequest } from "./api"
 import { loadSession } from "./session"
 import { setupAutoUpdates } from "./updater"
 
-// Modo quiosque para o caixa: abre em tela cheia sem bordas (ex.: `VyseSystem --kiosk`)
+// Modo quiosque para o caixa: abre em tela cheia sem bordas (ex.: `Vysesystem --kiosk`)
 const KIOSK = process.argv.includes("--kiosk")
 
 let mainWindow: BrowserWindow | null = null
@@ -25,7 +25,7 @@ function createWindow() {
         kiosk: KIOSK,
         autoHideMenuBar: true,
         backgroundColor: "#131313",
-        title: "VyseSystem",
+        title: "Vysesystem",
         icon: join(__dirname, "../../resources/icon.png"),
         webPreferences: {
             preload: join(__dirname, "../preload/index.js"),

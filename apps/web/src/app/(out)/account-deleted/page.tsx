@@ -3,7 +3,7 @@ import { Metadata } from "next"
 import ClearSession from "@/_components/OutUi/ClearSession"
 
 export const metadata: Metadata = {
-    title: "Conta excluída - VyseSystem",
+    title: "Conta excluída - Vysesystem",
     robots: {
         index: false,
         follow: false,
@@ -16,7 +16,7 @@ export default function AccountDeleted() {
             <ClearSession />
             <header className="p-8 flex flex-row items-center justify-between">
                 <Link href="/">
-                    <img src="/logo.png" alt="VyseSystem" className="h-[25px]" />
+                    <img src="/logo.png" alt="Vysesystem" className="h-[25px]" />
                 </Link>
                 <div className="hidden sm:flex flex-row gap-4">
                     <Link href="/documentation" className="text-center py-1 px-4 rounded-full transition-normal hover:text-[var(--sub-text)]">Documentação</Link>
@@ -36,7 +36,7 @@ export default function AccountDeleted() {
                     <div className="flex flex-col gap-2">
                         <h1 className="text-[34px] leading-tight">Sua conta foi excluída</h1>
                         <span className="text-[var(--sub-text)] text-[18px]">
-                            Sentiremos sua falta! Sua conta e os dados vinculados a ela foram removidos do VyseSystem e sua sessão foi encerrada em todos os dispositivos.
+                            Sentiremos sua falta! Sua conta e os dados vinculados a ela foram removidos do Vysesystem e sua sessão foi encerrada em todos os dispositivos.
                         </span>
                     </div>
                     <div className="w-full flex flex-col gap-3 p-5 bg-[var(--second-background)] border-2 border-[var(--foreground)] rounded-[24px] text-left">

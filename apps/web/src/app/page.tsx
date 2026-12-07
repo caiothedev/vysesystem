@@ -15,7 +15,7 @@ import FeatureCard from "@/_components/WhyUi/FeatureCard"
 import FaqItem from "@/_components/WhyUi/FaqItem"
 
 export const metadata: Metadata = {
-	title: "VyseSystem - Sistema PDV de ERP e CRM para comércios.",
+	title: "Vysesystem - Sistema PDV de ERP e CRM para comércios.",
 }
 
 const sectionPadding = "px-6 sm:px-10 md:px-16 lg:px-24 xl:px-32 2xl:px-64"
@@ -75,7 +75,7 @@ const features = [
 const faq = [
     {
         question: "Quanto custa usar a Vyse?",
-        answer: "Nada. A VyseSystem é gratuita: basta criar uma conta para começar a usar todas as funcionalidades.",
+        answer: "Nada. A Vysesystem é gratuita: basta criar uma conta para começar a usar todas as funcionalidades.",
     },
     {
         question: "Preciso instalar algum programa?",
@@ -83,7 +83,7 @@ const faq = [
     },
     {
         question: "A Vyse serve para o meu tipo de comércio?",
-        answer: "Se você vende produtos e precisa controlar vendas, pedidos e cadastros, a VyseSystem foi feita para você, de pequenas lojas a negócios em crescimento.",
+        answer: "Se você vende produtos e precisa controlar vendas, pedidos e cadastros, a Vysesystem foi feita para você, de pequenas lojas a negócios em crescimento.",
     },
     {
         question: "Meus dados ficam seguros?",

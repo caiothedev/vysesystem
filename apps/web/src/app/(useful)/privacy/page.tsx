@@ -1,8 +1,8 @@
 import { Metadata } from "next"
 
 export const metadata: Metadata = {
-	title: "VyseSystem - Política de Privacidade",
-    description: "Política de privacidade do VyseSystem, o ERP/CRM que integra vendas, pedidos, cadastros e fiscal em um só lugar.",
+	title: "Vysesystem - Política de Privacidade",
+    description: "Política de privacidade do Vysesystem, o ERP/CRM que integra vendas, pedidos, cadastros e fiscal em um só lugar.",
 }
 
 export default function Privacy() {

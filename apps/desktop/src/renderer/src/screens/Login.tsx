@@ -26,7 +26,7 @@ export default function Login() {
                 onSubmit={handleSubmit(data => signIn.mutate(data))}
                 className="flex w-[420px] flex-col gap-5 rounded-2xl border border-foreground bg-second-background p-10"
             >
-                <img src={logo} alt="VyseSystem" className="mx-auto h-16" />
+                <img src={logo} alt="Vysesystem" className="mx-auto h-16" />
                 <h1 className="text-center text-2xl">Entrar no caixa</h1>
                 <label className="flex flex-col gap-1.5">
                     <span className="text-sm text-sub-text">Usuário</span>

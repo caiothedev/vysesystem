@@ -6,7 +6,7 @@ export default function Desktop() {
             <div className="aspect-16/9 lp-overlay-colorbase h-150">
                 <div className="flex flex-col size-full">
                     <div className="py-[5px] px-[12px] flex items-center justify-between">
-                        <span className="text-[12px] text-[var(--sub-text)]">VyseSystem</span>
+                        <span className="text-[12px] text-[var(--sub-text)]">Vysesystem</span>
                     </div>
                     <div className="h-full w-full relative">
                         <Image src="/landing-page/screens/desktop.png" alt="Desktop" layout="fill" objectFit="cover" className="bg-image-background" />

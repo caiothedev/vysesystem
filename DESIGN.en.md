@@ -1,6 +1,6 @@
 # DESIGN - ᴇɴ
 
-This document describes the visual language of VyseSystem as it currently exists in the codebase. It serves as a reference for anyone creating new screens (people or AI agents) within the three apps in the monorepo:
+This document describes the visual language of Vysesystem as it currently exists in the codebase. It serves as a reference for anyone creating new screens (people or AI agents) within the three apps in the monorepo:
 
 | App | Stack | Where the styles live |
 | --- | --- | --- |

@@ -73,7 +73,7 @@ The web app reads variables from `apps/web/.env.local`. Copy `apps/web/.env.exam
 - `DATABASE_URL`: URL of a Postgres database.
 - `REDIS_URL` (optional): Redis for rate limiting the API routes; without it, the limit is kept in the process memory.
 - `APP_URL`: public URL of the app, used in the password recovery link (required in production; in development the request origin is used).
-- `RESEND_API_KEY` and `MAIL_FROM`: sending e-mails through [Resend](https://resend.com). `MAIL_FROM` must belong to a domain verified in Resend (e.g. `VyseSystem <nao-responda@seudominio.com.br>`).
+- `RESEND_API_KEY` and `MAIL_FROM`: sending e-mails through [Resend](https://resend.com). `MAIL_FROM` must belong to a domain verified in Resend (e.g. `Vysesystem <nao-responda@seudominio.com.br>`).
 
 **Password recovery:** `/forgot-password` generates a link with a single-use token valid for 30 minutes. The e-mail is sent through Resend when `RESEND_API_KEY` and `MAIL_FROM` are set (see `apps/web/src/_lib/mail.ts`). Without them, in development the link shows up in the `npm run dev` terminal, and in production nothing is sent.
 

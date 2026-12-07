@@ -28,7 +28,7 @@ export default function Header() {
     return (
         <header className="relative z-[100] flex flex-row items-center justify-between gap-2 p-8 max-[512px]:p-6">
             <Link href="/">
-                <img src="/logo.png" alt="VyseSystem"  className="h-[25px] hover:brightness-75 transition-fast" />
+                <img src="/logo.png" alt="Vysesystem"  className="h-[25px] hover:brightness-75 transition-fast" />
             </Link>
             <div className="flex max-[1152px]:hidden flex-row md:gap-3 gap-4">
                 <Link href="/why" className="text-center py-1 px-4 rounded-full transition-normal hover:text-[var(--sub-text)]">Por que usar?</Link>

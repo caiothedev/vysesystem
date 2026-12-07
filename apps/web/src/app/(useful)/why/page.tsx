@@ -7,8 +7,8 @@ import StepItem from "@/_components/WhyUi/StepItem"
 import FaqItem from "@/_components/WhyUi/FaqItem"
 
 export const metadata: Metadata = {
-	title: "VyseSystem - Por que usar?",
-    description: "Vendas, pedidos, cadastros e fiscal em um só lugar. Descubra por que a VyseSystem é o ERP/CRM certo para o seu comércio.",
+	title: "Vysesystem - Por que usar?",
+    description: "Vendas, pedidos, cadastros e fiscal em um só lugar. Descubra por que a Vysesystem é o ERP/CRM certo para o seu comércio.",
 }
 
 const features = [
@@ -119,7 +119,7 @@ const steps = [
 const faq = [
     {
         question: "Quanto custa usar a Vyse?",
-        answer: "Nada. A VyseSystem é gratuita: basta criar uma conta para começar a usar todas as funcionalidades.",
+        answer: "Nada. A Vysesystem é gratuita: basta criar uma conta para começar a usar todas as funcionalidades.",
     },
     {
         question: "Preciso instalar algum programa?",
@@ -127,7 +127,7 @@ const faq = [
     },
     {
         question: "A Vyse serve para o meu tipo de comércio?",
-        answer: "Se você vende produtos e precisa controlar vendas, pedidos e cadastros, a VyseSystem foi feita para você, de pequenas lojas a negócios em crescimento.",
+        answer: "Se você vende produtos e precisa controlar vendas, pedidos e cadastros, a Vysesystem foi feita para você, de pequenas lojas a negócios em crescimento.",
     },
     {
         question: "Meus dados ficam seguros?",
@@ -147,7 +147,7 @@ export default function Why() {
                     Menos tempo gerenciando, mais tempo vendendo.
                 </h1>
                 <h3 className="text-[18px] text-[var(--sub-text)] max-w-[640px]">
-                    A VyseSystem reúne vendas, pedidos, cadastros e fiscal em uma única plataforma, para você ter o controle do seu comércio sem complicação.
+                    A Vysesystem reúne vendas, pedidos, cadastros e fiscal em uma única plataforma, para você ter o controle do seu comércio sem complicação.
                 </h3>
                 <div className="flex flex-row max-[480px]:flex-col gap-4">
                     <IntegrateButton />
@@ -174,7 +174,7 @@ export default function Why() {
                 </div>
                 <div className="grid grid-cols-2 max-[768px]:grid-cols-1 gap-6">
                     <div className="flex flex-col gap-3 p-8 max-[480px]:p-6 border-2 border-[var(--foreground)] rounded-[24px]">
-                        <span className="text-[var(--sub-text)]">Sem a VyseSystem</span>
+                        <span className="text-[var(--sub-text)]">Sem a Vysesystem</span>
                         {comparison.map((item) => (
                             <div key={item.before} className="flex flex-row gap-3 items-start text-[var(--sub-text)]">
                                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 mt-0.5">
@@ -186,7 +186,7 @@ export default function Why() {
                         ))}
                     </div>
                     <div className="flex flex-col gap-3 p-8 max-[480px]:p-6 bg-[var(--second-background)] border-2 border-[var(--middleground)] rounded-[24px]">
-                        <span className="text-[var(--text-head)]">Com a VyseSystem</span>
+                        <span className="text-[var(--text-head)]">Com a Vysesystem</span>
                         {comparison.map((item) => (
                             <div key={item.after} className="flex flex-row gap-3 items-start">
                                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--text-head)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 mt-0.5">
@@ -221,7 +221,7 @@ export default function Why() {
                 <div className="flex flex-col items-center text-center gap-6 p-16 max-[768px]:p-8">
                     <div className="flex flex-col items-center justify-center gap-3">
                         <h2 className="text-[40px] max-[768px]:text-[30px]">Pronto para ter o controle do seu negócio?</h2>
-                        <p className="text-[var(--sub-text)] text-[18px]">Crie sua conta gratuita e descubra como é simples gerenciar seu comércio com a VyseSystem.</p>
+                        <p className="text-[var(--sub-text)] text-[18px]">Crie sua conta gratuita e descubra como é simples gerenciar seu comércio com a Vysesystem.</p>
                     </div>
                     <div className="flex flex-row max-[480px]:flex-col gap-4">
                         <Link href="/register" className="text-center bg-[var(--foreground)] hover:bg-[var(--middleground)] py-2 px-6 rounded-full transition-normal">

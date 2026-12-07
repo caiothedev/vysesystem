@@ -9,7 +9,7 @@ export default function Header() {
     return (
         <header className="flex flex-row items-center justify-between gap-2 p-8 max-[512px]:p-6">
             <Link href="/">
-                <img src="/logo.png" alt="VyseSystem" className="h-[25px]" />
+                <img src="/logo.png" alt="Vysesystem" className="h-[25px]" />
             </Link>
             <div className="flex max-[1152px]:hidden flex-row md:gap-3 gap-4">
                 <Link href="/documentation" className="text-center py-1 px-4 rounded-full transition-normal hover:text-[var(--sub-text)]">Documentação</Link>

@@ -4,7 +4,7 @@ import Link from "next/link"
 import CtaButton from "@/_components/RedefineUi/CtaButton"
 
 export const metadata: Metadata = {
-	title: "VyseSystem - Manifesto",
+	title: "Vysesystem - Manifesto",
     description: "O manifesto da Vyse: por que acreditamos que o relacionamento com o cliente é o centro de todo negócio.",
 }
 

@@ -104,7 +104,7 @@ export default function Checkout({ user }: { user: PublicUser }) {
         <div className="flex h-full flex-col">
             <header className="flex items-center justify-between border-b border-foreground px-6 py-3">
                 <div className="flex flex-col">
-                    <span className="text-lg text-text-head">{company?.name ?? "VyseSystem"}</span>
+                    <span className="text-lg text-text-head">{company?.name ?? "Vysesystem"}</span>
                     <span className="text-xs text-sub-text">Caixa de {user.name} · v{window.vyse.versions.app}</span>
                 </div>
                 <button onClick={() => signOut.mutate()} className="rounded-lg border border-middleground px-4 py-2 text-sm hover:bg-second-background">

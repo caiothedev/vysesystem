@@ -3,7 +3,7 @@
 ## Where to use it
 
 - **Browser:** go to the website and sign in with your account. The full dashboard is at `/dashboard`.
-- **Cash register computer (Windows, macOS and Linux):** install the VyseSystem desktop app and sign in with the same account. It opens straight on the sale screen.
+- **Cash register computer (Windows, macOS and Linux):** install the Vysesystem desktop app and sign in with the same account. It opens straight on the sale screen.
 - **Phone:** use the mobile app to keep track of the business from afar.
 
 ## Desktop app

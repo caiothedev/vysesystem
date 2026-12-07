@@ -1,6 +1,6 @@
 # DESIGN - ᴘᴛ
 
-Este documento descreve a linguagem visual do VyseSystem tal como ela existe hoje no código. Ele serve de referência para quem vai criar telas novas (pessoas ou agentes de IA) nos três apps do monorepo:
+Este documento descreve a linguagem visual do Vysesystem tal como ela existe hoje no código. Ele serve de referência para quem vai criar telas novas (pessoas ou agentes de IA) nos três apps do monorepo:
 
 | App | Stack | Onde estão os estilos |
 | --- | --- | --- |

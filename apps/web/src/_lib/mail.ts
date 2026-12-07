@@ -52,9 +52,9 @@ export async function sendPasswordResetEmail(to: string, resetUrl: string): Prom
     const url = escapeHtml(resetUrl)
     const mail: Mail = {
         to,
-        subject: "Redefinição de senha - VyseSystem",
+        subject: "Redefinição de senha - Vysesystem",
         text: [
-            "Recebemos um pedido para redefinir a senha da sua conta no VyseSystem.",
+            "Recebemos um pedido para redefinir a senha da sua conta no Vysesystem.",
             "",
             `Abra o link abaixo para criar uma nova senha (válido por 30 minutos):`,
             resetUrl,
@@ -62,7 +62,7 @@ export async function sendPasswordResetEmail(to: string, resetUrl: string): Prom
             "Se não foi você, ignore este e-mail: sua senha continua a mesma.",
         ].join("\n"),
         html: `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#131313">
-    <p>Recebemos um pedido para redefinir a senha da sua conta no <strong>VyseSystem</strong>.</p>
+    <p>Recebemos um pedido para redefinir a senha da sua conta no <strong>Vysesystem</strong>.</p>
     <p><a href="${url}" style="display:inline-block;padding:10px 18px;background:#131313;color:#ffffff;text-decoration:none;border-radius:10px">Criar nova senha</a></p>
     <p>O link vale por 30 minutos. Se o botão não funcionar, copie e cole no navegador:<br><span style="word-break:break-all">${url}</span></p>
     <p style="color:#666">Se não foi você, ignore este e-mail: sua senha continua a mesma.</p>

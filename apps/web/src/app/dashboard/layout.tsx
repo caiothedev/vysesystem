@@ -23,7 +23,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 <div className="flex flex-col w-full h-full">
                     <header className="flex flex-row w-full p-[18px] pb-[0] items-center justify-between">
                         <Link href="/dashboard" className="flex flex-row items-center transition-normal hover:brightness-75">
-                            <img src="/logo.png" alt="VyseSystem" className="h-[25px]" />
+                            <img src="/logo.png" alt="Vysesystem" className="h-[25px]" />
                         </Link>
                         <div className="flex flex-row items-center justify-center gap-3">
                             <Link href="/dashboard/help" title="Ajuda">

@@ -1,6 +1,6 @@
 # VYSESYSTEM
 
-> VyseSystem é um sistema de PDV (Ponto de Venda) com recursos de ERP e CRM para comércios: registro de vendas, controle de estoque, cadastros de produtos, clientes, fornecedores e colaboradores, e relatórios de faturamento.
+> Vysesystem é um sistema de PDV (Ponto de Venda) com recursos de ERP e CRM para comércios: registro de vendas, controle de estoque, cadastros de produtos, clientes, fornecedores e colaboradores, e relatórios de faturamento.
 > É um projeto gratuito, open source e funciona no navegador, com um app desktop para o caixa (Windows, macOS e Linux) e um app mobile para acompanhar o negócio de longe. O repositório é um projeto de estudos, feito por Caio Oliveira (Caiothedev).
 
 Informações importantes:
@@ -17,7 +17,7 @@ Informações importantes:
 - [Página inicial](https://vysesystem.com/): visão geral do produto, funcionalidades e perguntas frequentes
 - [Por que usar](https://vysesystem.com/why): vendas, pedidos, cadastros e fiscal em um só lugar; passo a passo para começar
 - [Manifesto](https://vysesystem.com/redefine): os princípios da Vyse (simplicidade, gratuidade, dados para decidir, construção em conjunto)
-- [Clientes](https://vysesystem.com/clients): comércios que usam a VyseSystem
+- [Clientes](https://vysesystem.com/clients): comércios que usam a Vysesystem
 - [Carreiras](https://vysesystem.com/careers): oportunidades para construir a plataforma
 - [Documentação](https://vysesystem.com/documentation): plataformas disponíveis, guias de autenticação, produtos, clientes, fornecedores, colaboradores, vendedores, relatórios e segurança (em construção)
 

@@ -4,8 +4,8 @@ import Footer from "@/_components/LandingPageUi/Footer"
 import DocumentationScreen from "@/_components/DocumentationUi/DocumentationScreen"
 
 export const metadata: Metadata = {
-	title: "VyseSystem - Documentação",
-    description: "Documentação completa do VyseSystem, o ERP/CRM que integra vendas, pedidos, cadastros e fiscal em um só lugar.",
+	title: "Vysesystem - Documentação",
+    description: "Documentação completa do Vysesystem, o ERP/CRM que integra vendas, pedidos, cadastros e fiscal em um só lugar.",
 }
 
 export default function Documentation() {

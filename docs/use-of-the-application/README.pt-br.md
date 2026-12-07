@@ -3,7 +3,7 @@
 ## Onde usar
 
 - **Navegador:** acesse o site e entre com sua conta. O painel completo fica em `/dashboard`.
-- **Computador do caixa (Windows, macOS e Linux):** instale o app desktop VyseSystem e entre com a mesma conta. Ele abre direto na tela de venda.
+- **Computador do caixa (Windows, macOS e Linux):** instale o app desktop Vysesystem e entre com a mesma conta. Ele abre direto na tela de venda.
 - **Celular:** use o app mobile para acompanhar o negócio de longe.
 
 ## App desktop
