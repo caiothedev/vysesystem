@@ -4,7 +4,7 @@ import { NextResponse } from "next/server"
 import { z } from "zod"
 import type { MemberRole, PublicUser } from "@vysesystem/types"
 import { getUserFromSession } from "@/_lib/auth"
-import { can, type Permission } from "@/_lib/permissions"
+import {  FORBIDDEN, can, type Permission } from "@/_lib/permissions"
 import { HttpError } from "@/_lib/errors"
 import { SESSION_COOKIE } from "@/_lib/session"
 export { HttpError }
@@ -54,7 +54,7 @@ export async function requireAccess(permission?: Permission): Promise<AccessCont
     const user = await requireUser()
     if (!user.activeCompanyId || !user.activeRole) throw new HttpError("Nenhuma empresa ativa selecionada", 400)
     if (permission && !can(user.activeRole, permission)) {
-        throw new HttpError("Você não tem permissão para esta ação", 403)
+        throw new HttpError(FORBIDDEN, 403)
     }
 
     return { userId: user.id, userName: user.name, companyId: user.activeCompanyId, role: user.activeRole }

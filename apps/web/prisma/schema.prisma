@@ -17,7 +17,7 @@ model User {
     sessionVersion      Int       @default(0)
     activeCompanyId     String?
     activeCompany       Company?  @relation("ActiveCompany", fields: [activeCompanyId], references: [id], onDelete: SetNull)
-    companies           Company[] @relation("CompanyMembers")
+    memberships         Membership[]
     resetTokens         PasswordResetToken[]
     auditLogs           AuditLog[]
     stockMovements      StockMovement[]
@@ -48,8 +48,11 @@ model Company {
     address             String        @default("")
     phone               String        @default("")
     status              CompanyStatus @default(open)
+    saleCounter         Int           @default(0)
+    purchaseCounter     Int           @default(0)
+    cashRegisterCounter Int           @default(0)
     createdAt           DateTime      @default(now())
-    members             User[]        @relation("CompanyMembers")
+    members             Membership[]
     activeFor           User[]        @relation("ActiveCompany")
     clients             Client[]
     products            Product[]
@@ -61,6 +64,25 @@ model Company {
     purchases           Purchase[]
     cashRegisters       CashRegister[]
     cashMovements       CashMovement[]
+}
+
+model Membership {
+    id        String     @id @default(uuid())
+    userId    String
+    user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+    companyId String
+    company   Company    @relation(fields: [companyId], references: [id], onDelete: Cascade)
+    role      MemberRole @default(CASHIER)
+    createdAt DateTime   @default(now())
+
+    @@unique([userId, companyId])
+    @@index([companyId, role])
+}
+
+enum MemberRole {
+    OWNER
+    MANAGER
+    CASHIER
 }
 
 enum CompanyStatus {
@@ -144,7 +166,7 @@ model Sale {
     id              String        @id @default(uuid())
     companyId       String
     company         Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
-    number          Int           @default(autoincrement())
+    number          Int
     subtotal        Decimal       @db.Decimal(12, 2)
     discount        Decimal       @default(0) @db.Decimal(12, 2)
     total           Decimal       @db.Decimal(12, 2)
@@ -162,8 +184,10 @@ model Sale {
     items           SaleItem[]
     stockMovements  StockMovement[]
 
+    @@unique([companyId, number])
     @@index([companyId, createdAt])
     @@index([companyId, status, createdAt])
+    @@index([cashRegisterId])
 }
 
 model SaleItem {

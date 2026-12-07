@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server"
 import { getDb } from "@/_lib/db"
-import { handleError, parseBody, requireCompanyId } from "@/_lib/api"
+import { handleError, parseBody, requireAccess } from "@/_lib/api"
 import { toClient } from "@/_lib/serializers"
 import { clientSchema } from "@/_lib/schemas"
 import { contains, paginated, parseListQuery } from "@/_lib/pagination"
@@ -10,7 +10,7 @@ const SORT_FIELDS = ["name", "tag", "address", "neighborhood", "email", "phone",
 
 export async function GET(req: Request) {
     try {
-        const companyId = await requireCompanyId()
+        const { companyId } = await requireAccess("clients.read")
         const query = parseListQuery(req, { fields: SORT_FIELDS, default: "name" })
         const tag = new URL(req.url).searchParams.get("tag")?.trim()
 
@@ -46,7 +46,7 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
     try {
-        const companyId = await requireCompanyId()
+        const { companyId } = await requireAccess("clients.write")
         const data = await parseBody(req, clientSchema)
         const client = await getDb().client.create({ data: { ...data, companyId } })
         return NextResponse.json(toClient(client), { status: 201 })

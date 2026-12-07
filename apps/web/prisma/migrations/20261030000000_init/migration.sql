@@ -1,220 +1,297 @@
 -- CreateEnum
-CREATE TYPE "CompanyStatus" AS ENUM ('open', 'closed');
+CREATE TYPE "MemberRole" AS ENUM ('OWNER', 'MANAGER', 'CASHIER');
 
 -- CreateEnum
-CREATE TYPE "WorkShift" AS ENUM ('morning', 'afternoon', 'night', 'full');
+CREATE TYPE "StockMovementType" AS ENUM ('SALE', 'SALE_CANCELLATION', 'PURCHASE', 'PURCHASE_CANCELLATION', 'ADJUSTMENT');
 
 -- CreateEnum
-CREATE TYPE "SaleStatus" AS ENUM ('PENDING', 'COMPLETED', 'CANCELLED');
+CREATE TYPE "PurchaseStatus" AS ENUM ('RECEIVED', 'CANCELLED');
 
 -- CreateEnum
-CREATE TYPE "PaymentMethod" AS ENUM ('MONEY', 'PIX', 'CREDIT_CARD', 'DEBIT_CARD', 'DIGITAL_WALLETS');
+CREATE TYPE "CashRegisterStatus" AS ENUM ('OPEN', 'CLOSED');
+
+-- CreateEnum
+CREATE TYPE "CashMovementType" AS ENUM ('WITHDRAWAL', 'DEPOSIT');
+
+-- DropIndex
+DROP INDEX "Client_companyId_idx";
+
+-- DropIndex
+DROP INDEX "Employee_companyId_idx";
+
+-- DropIndex
+DROP INDEX "Supplier_companyId_idx";
+
+-- AlterTable
+ALTER TABLE "Company" ADD COLUMN     "cashRegisterCounter" INTEGER NOT NULL DEFAULT 0,
+ADD COLUMN     "purchaseCounter" INTEGER NOT NULL DEFAULT 0,
+ADD COLUMN     "saleCounter" INTEGER NOT NULL DEFAULT 0;
+
+-- AlterTable
+ALTER TABLE "Sale" ADD COLUMN     "cashRegisterId" TEXT,
+ALTER COLUMN "number" DROP DEFAULT;
+DROP SEQUENCE "Sale_number_seq";
+
+-- Migração de dados: a numeração das vendas passa a ser por empresa (a mais antiga é a #1)
+UPDATE "Sale" s SET "number" = r.rn
+FROM (
+    SELECT "id", ROW_NUMBER() OVER (PARTITION BY "companyId" ORDER BY "createdAt", "number") AS rn
+    FROM "Sale"
+) r
+WHERE s."id" = r."id";
+
+UPDATE "Company" c SET "saleCounter" = COALESCE((SELECT MAX(s."number") FROM "Sale" s WHERE s."companyId" = c."id"), 0);
 
 -- CreateTable
-CREATE TABLE "User" (
-    "id" TEXT NOT NULL,
-    "name" TEXT NOT NULL,
-    "username" TEXT NOT NULL,
-    "email" TEXT NOT NULL,
-    "image" TEXT,
-    "password" TEXT NOT NULL,
-    "sessionVersion" INTEGER NOT NULL DEFAULT 0,
-    "activeCompanyId" TEXT,
-    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-
-    CONSTRAINT "User_pkey" PRIMARY KEY ("id")
-);
-
--- CreateTable
-CREATE TABLE "PasswordResetToken" (
+CREATE TABLE "Membership" (
     "id" TEXT NOT NULL,
     "userId" TEXT NOT NULL,
-    "tokenHash" TEXT NOT NULL,
-    "expiresAt" TIMESTAMP(3) NOT NULL,
-    "usedAt" TIMESTAMP(3),
+    "companyId" TEXT NOT NULL,
+    "role" "MemberRole" NOT NULL DEFAULT 'CASHIER',
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-    CONSTRAINT "PasswordResetToken_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "Membership_pkey" PRIMARY KEY ("id")
 );
 
+-- Migração de dados: quem já era membro de uma empresa vira proprietário (OWNER) dela
+-- Na relação implícita, "A" é a empresa e "B" é o usuário
+INSERT INTO "Membership" ("id", "userId", "companyId", "role")
+SELECT gen_random_uuid()::text, "B", "A", 'OWNER' FROM "_CompanyMembers";
+
+-- DropTable
+DROP TABLE "_CompanyMembers";
+
 -- CreateTable
-CREATE TABLE "Company" (
+CREATE TABLE "AuditLog" (
     "id" TEXT NOT NULL,
-    "name" TEXT NOT NULL,
-    "image" TEXT NOT NULL DEFAULT '/uploads/profile.png',
-    "cnpj" TEXT NOT NULL DEFAULT '',
-    "address" TEXT NOT NULL DEFAULT '',
-    "phone" TEXT NOT NULL DEFAULT '',
-    "status" "CompanyStatus" NOT NULL DEFAULT 'open',
+    "companyId" TEXT NOT NULL,
+    "userId" TEXT,
+    "userName" TEXT NOT NULL,
+    "action" TEXT NOT NULL,
+    "entity" TEXT NOT NULL,
+    "entityId" TEXT,
+    "summary" TEXT NOT NULL,
+    "details" JSONB,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-    CONSTRAINT "Company_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "AuditLog_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
-CREATE TABLE "Client" (
+CREATE TABLE "StockMovement" (
     "id" TEXT NOT NULL,
     "companyId" TEXT NOT NULL,
-    "name" TEXT NOT NULL,
-    "phone" TEXT NOT NULL DEFAULT '',
-    "cpf" TEXT,
-    "cnpj" TEXT,
-    "address" TEXT NOT NULL DEFAULT '',
-    "neighborhood" TEXT NOT NULL DEFAULT '',
-    "email" TEXT NOT NULL,
-    "tag" TEXT NOT NULL DEFAULT '',
+    "productId" TEXT,
+    "productName" TEXT NOT NULL,
+    "type" "StockMovementType" NOT NULL,
+    "quantity" INTEGER NOT NULL,
+    "balanceAfter" INTEGER NOT NULL,
+    "reason" TEXT,
+    "saleId" TEXT,
+    "purchaseId" TEXT,
+    "userId" TEXT,
+    "userName" TEXT,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-    CONSTRAINT "Client_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "StockMovement_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
-CREATE TABLE "Product" (
+CREATE TABLE "Purchase" (
     "id" TEXT NOT NULL,
     "companyId" TEXT NOT NULL,
-    "code" INTEGER NOT NULL,
-    "name" TEXT NOT NULL,
-    "finalPrice" DECIMAL(12,2) NOT NULL,
-    "unitCost" DECIMAL(12,2) NOT NULL,
-    "quantityInStock" INTEGER NOT NULL DEFAULT 0,
-    "weight" DECIMAL(10,3) NOT NULL DEFAULT 0,
-    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-
-    CONSTRAINT "Product_pkey" PRIMARY KEY ("id")
-);
-
--- CreateTable
-CREATE TABLE "Employee" (
-    "id" TEXT NOT NULL,
-    "companyId" TEXT NOT NULL,
-    "name" TEXT NOT NULL,
-    "email" TEXT NOT NULL,
-    "phone" TEXT NOT NULL DEFAULT '',
-    "salary" DECIMAL(12,2) NOT NULL,
-    "role" TEXT NOT NULL,
-    "hireDate" TIMESTAMP(3) NOT NULL,
-    "workShift" "WorkShift",
-
-    CONSTRAINT "Employee_pkey" PRIMARY KEY ("id")
-);
-
--- CreateTable
-CREATE TABLE "Supplier" (
-    "id" TEXT NOT NULL,
-    "companyId" TEXT NOT NULL,
-    "name" TEXT NOT NULL,
-    "cnpj" TEXT,
-    "email" TEXT,
-    "phone" TEXT,
-
-    CONSTRAINT "Supplier_pkey" PRIMARY KEY ("id")
-);
-
--- CreateTable
-CREATE TABLE "Sale" (
-    "id" TEXT NOT NULL,
-    "companyId" TEXT NOT NULL,
-    "number" SERIAL NOT NULL,
-    "subtotal" DECIMAL(12,2) NOT NULL,
-    "discount" DECIMAL(12,2) NOT NULL DEFAULT 0,
+    "number" INTEGER NOT NULL,
+    "supplierId" TEXT,
+    "supplierName" TEXT NOT NULL,
+    "invoiceNumber" TEXT,
+    "notes" TEXT,
     "total" DECIMAL(12,2) NOT NULL,
-    "paymentMethod" "PaymentMethod" NOT NULL,
-    "status" "SaleStatus" NOT NULL DEFAULT 'PENDING',
-    "cashierId" TEXT,
-    "cashierName" TEXT,
-    "customerId" TEXT,
-    "customerName" TEXT,
+    "status" "PurchaseStatus" NOT NULL DEFAULT 'RECEIVED',
+    "userId" TEXT,
+    "userName" TEXT,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-    CONSTRAINT "Sale_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "Purchase_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
-CREATE TABLE "SaleItem" (
+CREATE TABLE "PurchaseItem" (
     "id" TEXT NOT NULL,
-    "saleId" TEXT NOT NULL,
+    "purchaseId" TEXT NOT NULL,
     "productId" TEXT,
     "productName" TEXT NOT NULL,
     "quantity" INTEGER NOT NULL,
-    "unitPrice" DECIMAL(12,2) NOT NULL,
+    "unitCost" DECIMAL(12,2) NOT NULL,
     "total" DECIMAL(12,2) NOT NULL,
 
-    CONSTRAINT "SaleItem_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "PurchaseItem_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
-CREATE TABLE "_CompanyMembers" (
-    "A" TEXT NOT NULL,
-    "B" TEXT NOT NULL,
+CREATE TABLE "CashRegister" (
+    "id" TEXT NOT NULL,
+    "companyId" TEXT NOT NULL,
+    "number" INTEGER NOT NULL,
+    "status" "CashRegisterStatus" NOT NULL DEFAULT 'OPEN',
+    "openKey" TEXT,
+    "openedById" TEXT,
+    "openedByName" TEXT NOT NULL,
+    "openingAmount" DECIMAL(12,2) NOT NULL,
+    "openedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "closedById" TEXT,
+    "closedByName" TEXT,
+    "closedAt" TIMESTAMP(3),
+    "expectedAmount" DECIMAL(12,2),
+    "closingAmount" DECIMAL(12,2),
+    "difference" DECIMAL(12,2),
+    "notes" TEXT,
 
-    CONSTRAINT "_CompanyMembers_AB_pkey" PRIMARY KEY ("A","B")
+    CONSTRAINT "CashRegister_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "CashMovement" (
+    "id" TEXT NOT NULL,
+    "companyId" TEXT NOT NULL,
+    "cashRegisterId" TEXT NOT NULL,
+    "type" "CashMovementType" NOT NULL,
+    "amount" DECIMAL(12,2) NOT NULL,
+    "reason" TEXT NOT NULL,
+    "userId" TEXT,
+    "userName" TEXT NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "CashMovement_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateIndex
-CREATE UNIQUE INDEX "User_username_key" ON "User"("username");
+CREATE INDEX "Membership_companyId_role_idx" ON "Membership"("companyId", "role");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "User_email_key" ON "User"("email");
+CREATE UNIQUE INDEX "Membership_userId_companyId_key" ON "Membership"("userId", "companyId");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "PasswordResetToken_tokenHash_key" ON "PasswordResetToken"("tokenHash");
+CREATE INDEX "AuditLog_companyId_createdAt_idx" ON "AuditLog"("companyId", "createdAt");
 
 -- CreateIndex
-CREATE INDEX "PasswordResetToken_userId_idx" ON "PasswordResetToken"("userId");
+CREATE INDEX "AuditLog_companyId_action_createdAt_idx" ON "AuditLog"("companyId", "action", "createdAt");
 
 -- CreateIndex
-CREATE INDEX "Client_companyId_idx" ON "Client"("companyId");
+CREATE INDEX "StockMovement_companyId_createdAt_idx" ON "StockMovement"("companyId", "createdAt");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "Product_companyId_code_key" ON "Product"("companyId", "code");
+CREATE INDEX "StockMovement_productId_createdAt_idx" ON "StockMovement"("productId", "createdAt");
 
 -- CreateIndex
-CREATE INDEX "Employee_companyId_idx" ON "Employee"("companyId");
+CREATE INDEX "Purchase_companyId_createdAt_idx" ON "Purchase"("companyId", "createdAt");
 
 -- CreateIndex
-CREATE INDEX "Supplier_companyId_idx" ON "Supplier"("companyId");
+CREATE INDEX "Purchase_supplierId_idx" ON "Purchase"("supplierId");
 
 -- CreateIndex
-CREATE INDEX "Sale_companyId_createdAt_idx" ON "Sale"("companyId", "createdAt");
+CREATE UNIQUE INDEX "Purchase_companyId_number_key" ON "Purchase"("companyId", "number");
 
 -- CreateIndex
-CREATE INDEX "_CompanyMembers_B_index" ON "_CompanyMembers"("B");
+CREATE INDEX "PurchaseItem_purchaseId_idx" ON "PurchaseItem"("purchaseId");
+
+-- CreateIndex
+CREATE INDEX "PurchaseItem_productId_idx" ON "PurchaseItem"("productId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "CashRegister_openKey_key" ON "CashRegister"("openKey");
+
+-- CreateIndex
+CREATE INDEX "CashRegister_companyId_openedAt_idx" ON "CashRegister"("companyId", "openedAt");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "CashRegister_companyId_number_key" ON "CashRegister"("companyId", "number");
+
+-- CreateIndex
+CREATE INDEX "CashMovement_cashRegisterId_createdAt_idx" ON "CashMovement"("cashRegisterId", "createdAt");
+
+-- CreateIndex
+CREATE INDEX "Client_companyId_name_idx" ON "Client"("companyId", "name");
+
+-- CreateIndex
+CREATE INDEX "Employee_companyId_name_idx" ON "Employee"("companyId", "name");
+
+-- CreateIndex
+CREATE INDEX "Sale_companyId_status_createdAt_idx" ON "Sale"("companyId", "status", "createdAt");
+
+-- CreateIndex
+CREATE INDEX "Sale_cashRegisterId_idx" ON "Sale"("cashRegisterId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "Sale_companyId_number_key" ON "Sale"("companyId", "number");
+
+-- CreateIndex
+CREATE INDEX "SaleItem_saleId_idx" ON "SaleItem"("saleId");
+
+-- CreateIndex
+CREATE INDEX "SaleItem_productId_idx" ON "SaleItem"("productId");
+
+-- CreateIndex
+CREATE INDEX "Supplier_companyId_name_idx" ON "Supplier"("companyId", "name");
 
 -- AddForeignKey
-ALTER TABLE "User" ADD CONSTRAINT "User_activeCompanyId_fkey" FOREIGN KEY ("activeCompanyId") REFERENCES "Company"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "Membership" ADD CONSTRAINT "Membership_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "PasswordResetToken" ADD CONSTRAINT "PasswordResetToken_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "Membership" ADD CONSTRAINT "Membership_companyId_fkey" FOREIGN KEY ("companyId") REFERENCES "Company"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "Client" ADD CONSTRAINT "Client_companyId_fkey" FOREIGN KEY ("companyId") REFERENCES "Company"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "Sale" ADD CONSTRAINT "Sale_cashRegisterId_fkey" FOREIGN KEY ("cashRegisterId") REFERENCES "CashRegister"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "Product" ADD CONSTRAINT "Product_companyId_fkey" FOREIGN KEY ("companyId") REFERENCES "Company"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "AuditLog" ADD CONSTRAINT "AuditLog_companyId_fkey" FOREIGN KEY ("companyId") REFERENCES "Company"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "Employee" ADD CONSTRAINT "Employee_companyId_fkey" FOREIGN KEY ("companyId") REFERENCES "Company"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "AuditLog" ADD CONSTRAINT "AuditLog_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "Supplier" ADD CONSTRAINT "Supplier_companyId_fkey" FOREIGN KEY ("companyId") REFERENCES "Company"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "StockMovement" ADD CONSTRAINT "StockMovement_companyId_fkey" FOREIGN KEY ("companyId") REFERENCES "Company"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "Sale" ADD CONSTRAINT "Sale_companyId_fkey" FOREIGN KEY ("companyId") REFERENCES "Company"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "StockMovement" ADD CONSTRAINT "StockMovement_productId_fkey" FOREIGN KEY ("productId") REFERENCES "Product"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "Sale" ADD CONSTRAINT "Sale_cashierId_fkey" FOREIGN KEY ("cashierId") REFERENCES "Employee"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "StockMovement" ADD CONSTRAINT "StockMovement_saleId_fkey" FOREIGN KEY ("saleId") REFERENCES "Sale"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "Sale" ADD CONSTRAINT "Sale_customerId_fkey" FOREIGN KEY ("customerId") REFERENCES "Client"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "StockMovement" ADD CONSTRAINT "StockMovement_purchaseId_fkey" FOREIGN KEY ("purchaseId") REFERENCES "Purchase"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "SaleItem" ADD CONSTRAINT "SaleItem_saleId_fkey" FOREIGN KEY ("saleId") REFERENCES "Sale"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "StockMovement" ADD CONSTRAINT "StockMovement_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "SaleItem" ADD CONSTRAINT "SaleItem_productId_fkey" FOREIGN KEY ("productId") REFERENCES "Product"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "Purchase" ADD CONSTRAINT "Purchase_companyId_fkey" FOREIGN KEY ("companyId") REFERENCES "Company"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "_CompanyMembers" ADD CONSTRAINT "_CompanyMembers_A_fkey" FOREIGN KEY ("A") REFERENCES "Company"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "Purchase" ADD CONSTRAINT "Purchase_supplierId_fkey" FOREIGN KEY ("supplierId") REFERENCES "Supplier"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "_CompanyMembers" ADD CONSTRAINT "_CompanyMembers_B_fkey" FOREIGN KEY ("B") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "Purchase" ADD CONSTRAINT "Purchase_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "PurchaseItem" ADD CONSTRAINT "PurchaseItem_purchaseId_fkey" FOREIGN KEY ("purchaseId") REFERENCES "Purchase"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "PurchaseItem" ADD CONSTRAINT "PurchaseItem_productId_fkey" FOREIGN KEY ("productId") REFERENCES "Product"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "CashRegister" ADD CONSTRAINT "CashRegister_companyId_fkey" FOREIGN KEY ("companyId") REFERENCES "Company"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "CashRegister" ADD CONSTRAINT "CashRegister_openedById_fkey" FOREIGN KEY ("openedById") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "CashRegister" ADD CONSTRAINT "CashRegister_closedById_fkey" FOREIGN KEY ("closedById") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "CashMovement" ADD CONSTRAINT "CashMovement_companyId_fkey" FOREIGN KEY ("companyId") REFERENCES "Company"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "CashMovement" ADD CONSTRAINT "CashMovement_cashRegisterId_fkey" FOREIGN KEY ("cashRegisterId") REFERENCES "CashRegister"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "CashMovement" ADD CONSTRAINT "CashMovement_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;

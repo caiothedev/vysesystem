@@ -2,5 +2,146 @@
 
 Vysesystem is a non-profit **POS (Point of Sale)** and **CRM (Customer Relationship and Business Management)** project, created primarily to enhance technical and design skills within the React + Next.js, Electron, Prisma, React Native, and TanStack Query ecosystem.
 
+It is available on three platforms:
+
+- **Web** (`apps/web`): the full dashboard in the browser, plus the API used by the other apps.
+- **Desktop** (`apps/desktop`): a cash register app for Windows, macOS and Linux, built with Electron.
+- **Mobile** (`apps/mobile`): an Expo app to keep track of the store from your phone.
+
+The system simulates features common to a POS, such as product listings and organized interfaces, prioritizing user experience, responsiveness and code organization.
+
+## Screenshots
+
+### Cash register (POS)
+![Cash register with an order in progress](./docs/screenshots/pdv.png)
+
+### Sales
+![Sales performance dashboard](./docs/screenshots/vendas.png)
+
+### Orders
+![Order list](./docs/screenshots/pedidos.png)
+
+### Clients
+![Client registry](./docs/screenshots/clientes.png)
+
+### Settings
+![Account settings](./docs/screenshots/configuracoes.png)
+
+### Login and sign-up
+<p>
+  <img src="./docs/screenshots/login.png" alt="Login screen" width="49%" />
+  <img src="./docs/screenshots/cadastro.png" alt="Sign-up screen" width="49%" />
+</p>
+
+## Dependencies
+
+Built with the following technologies:
+
+- **[Next.js](https://nextjs.org)** – v15.5
+- **[React](https://react.dev)** – ^19.0.0  
+- **[TypeScript](https://www.typescriptlang.org)** – ^5.x  
+- **[Tailwind CSS](https://tailwindcss.com)** – ^4.x
+- **[React Hook Form](https://react-hook-form.com)** – ^7.57.x
+- **[Zod](https://zod.dev)** - ^4
+- **[Prisma ORM](https://www.prisma.io)** – ^7.x + Postgres
+- **[TanStack Query](https://tanstack.com/query)** – ^5.x
+- **[Electron](https://www.electronjs.org)** – ^45
+
+## Goal
+
+This project was created on a non-profit basis, with the aim of improving my skills in:
+
+- User registration and login service
+- Structuring interfaces with Next.JS
+- Building modern, responsive screens
+- Form validation with Zod and React Hook Form
+- Animations and transitions with React
+- Product listings
+- Writing typed, consistent code with TypeScript
+
+## Setup
+
+Requirements: **Node.js 22** (see `.nvmrc`) and **npm 10+**.
+
+```bash
+npm install
+```
+
+The web app reads variables from `apps/web/.env.local`. Copy `apps/web/.env.example` and set:
+
+- `AUTH_SECRET`: signs the session cookie (required in production; generate one with `openssl rand -hex 32`).
+- `DATABASE_URL`: URL of a Postgres database.
+- `REDIS_URL` (optional): Redis for rate limiting the API routes; without it, the limit is kept in the process memory.
+- `APP_URL`: public URL of the app, used in the password recovery link (required in production; in development the request origin is used).
+- `RESEND_API_KEY` and `MAIL_FROM`: sending e-mails through [Resend](https://resend.com). `MAIL_FROM` must belong to a domain verified in Resend (e.g. `VyseSystem <nao-responda@seudominio.com.br>`).
+
+**Password recovery:** `/forgot-password` generates a link with a single-use token valid for 30 minutes. The e-mail is sent through Resend when `RESEND_API_KEY` and `MAIL_FROM` are set (see `apps/web/src/_lib/mail.ts`). Without them, in development the link shows up in the `npm run dev` terminal, and in production nothing is sent.
+
+Data lives in a Postgres database accessed with Prisma. For development, the simplest way is to run `npx prisma dev --detach` inside `apps/web` (it starts a local Postgres and prints the `postgres://...` URL to use as `DATABASE_URL`); a Postgres via Docker or installed on the machine also works. With the URL configured, create the tables and the demo data:
+
+```bash
+npm run db:migrate --workspace=vysesystem-web   # applies the migrations (in production: db:deploy)
+npm run db:seed --workspace=vysesystem-web      # demo data
+```
+
+Then just sign in with the user `caio` and the password `12345678`.  New accounts created at `/register` get their own company right away, as its owner (password with at least 8 characters).
+
+### Roles
+
+Each member of a company has a role, checked on every API route (the full table is in `apps/web/src/_lib/permissions.ts`):
+
+| Role | Can |
+| --- | --- |
+| `OWNER` (owner) | Everything, including editing the company and managing its members (`/api/company/members`) |
+| `MANAGER` (manager) | Products, stock, goods receipts, suppliers, employees (with salary), cancelling sales, reports, audit log and everyone's cash registers |
+| `CASHIER` (cashier) | Selling, completing pending sales, registering and editing clients, viewing products and employees (without salary) and operating their own cash register |
+
+Databases that existed before roles: in the migration, every member becomes `OWNER` (before, everyone could do everything). The `20261207000000_roles_stock_cash` migration also renumbers sales per company, in chronological order.
+
+> Database created before the migrations were in the repository? Mark the initial one as applied and then apply the new ones:
+> `npx prisma migrate resolve --applied 20261030000000_init` and `npm run db:deploy` (both inside `apps/web`).
+
+### Desktop app
+
+The desktop app does not access the database: it consumes the web app's API. With the web app running (`npm run dev`), open the cash register in another terminal:
+
+```bash
+npm run dev:desktop
+```
+
+By default it uses `http://localhost:3000`. To point it to another server, copy `apps/desktop/.env.example` to `apps/desktop/.env` and adjust `MAIN_VITE_API_URL`, or set `VYSE_API_URL` when opening the app. Details in [`apps/desktop/README.md`](./apps/desktop/README.md).
+
+## Available scripts
+
+Run at the repository root:
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Starts the web app in development mode |
+| `npm run dev:desktop` | Opens the desktop app (Electron) in development mode; needs the web app running |
+| `npm run dev:mobile` | Starts Expo (mobile app) |
+| `npm run build` | Production build of the web app |
+| `npm run start` | Runs the generated build of the web app |
+| `npm run build:desktop` | Compiles the desktop app into `apps/desktop/out` |
+| `npm run dist:desktop` | Generates the desktop installer for the current OS in `apps/desktop/release` |
+| `npm run lint` | Lint of all workspaces |
+| `npm run typecheck` | Type checking of all workspaces |
+| `npm run test` | Unit tests (Vitest, no database) |
+| `npm run test:integration` | Integration tests of the API routes against the Postgres in `DATABASE_URL` |
+| `npm run check` | Lint + typecheck + unit tests |
+
+The integration tests wipe every table on each test, so they only run if the database name ends in `_test` (e.g. `DATABASE_URL=postgresql://postgres:postgres@localhost:5432/vysesystem_test`). Apply the migrations to it first with `npm run db:deploy --workspace=vysesystem-web`.
+
+Database scripts (run with `--workspace=vysesystem-web`):
+
+| Command | What it does |
+| --- | --- |
+| `npm run db:migrate` | Creates/applies migrations from `prisma/schema.prisma` (development) |
+| `npm run db:deploy` | Applies the existing migrations (production) |
+| `npm run db:seed` | Fills the database with the demo data |
+| `npm run db:reset` | Drops the database, reapplies the migrations and runs the seed |
+| `npm run db:generate` | Generates the Prisma Client (already runs on `npm install` and `build`) |
+| `npm run db:studio` | Opens Prisma Studio |
+
 by caiothedev<br />
 #vysesystem #pdv #crm #erp #nextjs #electron #reactnative #react #zod #ts #js

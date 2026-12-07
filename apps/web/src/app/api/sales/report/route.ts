@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server"
-import { handleError, requireCompanyId } from "@/_lib/api"
+import { handleError, requireAccess } from "@/_lib/api"
 import { getSalesReport } from "@/_lib/sales-report"
 import { parseDateParam, requireDateParam } from "@/_lib/sales-query"
 
 export async function GET(req: Request) {
     try {
-        const companyId = await requireCompanyId()
+        const { companyId } = await requireAccess("sales.report")
         const params = new URL(req.url).searchParams
 
         const report = await getSalesReport(companyId, {

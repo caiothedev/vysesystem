@@ -46,6 +46,8 @@ const PERMISSIONS: Record<MemberRole, ReadonlySet<Permission>> = {
     OWNER: new Set(OWNER),
 }
 
+export const FORBIDDEN = "Você não tem permissão para esta ação"
+
 export const MEMBER_ROLES: readonly MemberRole[] = ["OWNER", "MANAGER", "CASHIER"]
 
 export function can(role: MemberRole | null | undefined, permission: Permission): boolean {

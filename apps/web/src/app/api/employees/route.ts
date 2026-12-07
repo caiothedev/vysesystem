@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { getDb } from "@/_lib/db"
-import { handleError, parseBody, requireCompanyId } from "@/_lib/api"
+import { handleError, parseBody, requireAccess } from "@/_lib/api"
+import { can } from "@/_lib/permissions"
 import { toEmployee } from "@/_lib/serializers"
 import { employeeSchema } from "@/_lib/schemas"
 import { contains, paginated, parseListQuery } from "@/_lib/pagination"
@@ -10,7 +11,7 @@ const SORT_FIELDS = ["name", "email", "role", "salary", "hireDate", "workShift"]
 
 export async function GET(req: Request) {
     try {
-        const companyId = await requireCompanyId()
+        const { companyId, role } = await requireAccess("employees.read")
         const query = parseListQuery(req, { fields: SORT_FIELDS, default: "name" })
 
         const where: Prisma.EmployeeWhereInput = {
@@ -34,7 +35,9 @@ export async function GET(req: Request) {
             }),
             db.employee.count({ where }),
         ])
-        return NextResponse.json(paginated(employees.map(toEmployee), total, query))
+        // Sem employees.salary (ex.: caixa), o salário não sai da API
+        const showSalary = can(role, "employees.salary")
+        return NextResponse.json(paginated(employees.map(employee => toEmployee(employee, { showSalary })), total, query))
     } catch (error) {
         return handleError(error)
     }
@@ -42,7 +45,7 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
     try {
-        const companyId = await requireCompanyId()
+        const { companyId } = await requireAccess("employees.write")
         const data = await parseBody(req, employeeSchema)
         const employee = await getDb().employee.create({ data: { ...data, companyId } })
         return NextResponse.json(toEmployee(employee), { status: 201 })

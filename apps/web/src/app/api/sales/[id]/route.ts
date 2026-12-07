@@ -1,13 +1,17 @@
 import { NextResponse } from "next/server"
 import { getDb } from "@/_lib/db"
-import { HttpError, handleError, parseBody, requireCompanyId } from "@/_lib/api"
+import { HttpError, handleError, parseBody, requireAccess } from "@/_lib/api"
+import { recordAudit } from "@/_lib/audit"
+import { lockOpenRegisterId } from "@/_lib/cash"
+import { FORBIDDEN, can } from "@/_lib/permissions"
+import { moveStock } from "@/_lib/stock"
 import { saleInclude, toSale } from "@/_lib/serializers"
 import { canChangeSaleStatus, stockEffect } from "@/_lib/sales"
 import { updateSaleStatusSchema } from "@/_lib/schemas"
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
     try {
-        const companyId = await requireCompanyId()
+        const { companyId } = await requireAccess("sales.read")
         const { id } = await params
 
         const sale = await getDb().sale.findFirst({ where: { id, companyId }, include: saleInclude })
@@ -19,12 +23,15 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     }
 }
 
-// As regras de transição e de estoque ficam em _lib/sales.ts
+// As regras de transição e de estoque ficam em _lib/sales.ts. Concluir exige sales.complete; cancelar, sales.cancel
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
     try {
-        const companyId = await requireCompanyId()
+        const ctx = await requireAccess("sales.read")
+        const { companyId } = ctx
         const { id } = await params
         const { status } = await parseBody(req, updateSaleStatusSchema)
+        if (status === "COMPLETED" && !can(ctx.role, "sales.complete")) throw new HttpError(FORBIDDEN, 403)
+        if (status === "CANCELLED" && !can(ctx.role, "sales.cancel")) throw new HttpError(FORBIDDEN, 403)
 
         const sale = await getDb().$transaction(async (tx) => {
             const current = await tx.sale.findFirst({ where: { id, companyId }, include: { items: true } })
@@ -33,30 +40,41 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 
             if (!canChangeSaleStatus(current.status, status)) throw new HttpError("Não é possível alterar o status desta venda", 409)
 
+            // O updateMany com o status lido evita aplicar a mesma transição duas vezes com requisições simultâneas
+            const { count } = await tx.sale.updateMany({
+                where: { id, status: current.status },
+                data: {
+                    status,
+                    // Venda pendente concluída agora entra no caixa aberto de quem concluiu
+                    ...(status === "COMPLETED" && !current.cashRegisterId ? { cashRegisterId: await lockOpenRegisterId(tx, ctx) } : {}),
+                },
+            })
+            if (count === 0) throw new HttpError("A venda foi alterada por outra pessoa. Atualize e tente de novo.", 409)
+
             // Itens de produtos já excluídos (productId nulo) não mexem no estoque
             const stockItems = current.items.filter(item => item.productId !== null)
             const effect = stockEffect(current.status, status)
 
-            if (effect === "decrement") {
-                for (const item of stockItems) {
-                    const { count } = await tx.product.updateMany({
-                        where: { id: item.productId!, companyId, quantityInStock: { gte: item.quantity } },
-                        data: { quantityInStock: { decrement: item.quantity } },
-                    })
-                    if (count === 0) throw new HttpError(`Estoque insuficiente para ${item.productName}`, 409)
-                }
+            for (const item of effect ? stockItems : []) {
+                await moveStock(tx, ctx, {
+                    productId: item.productId!,
+                    delta: effect === "decrement" ? -item.quantity : item.quantity,
+                    type: effect === "decrement" ? "SALE" : "SALE_CANCELLATION",
+                    saleId: id,
+                })
             }
 
-            if (effect === "increment") {
-                for (const item of stockItems) {
-                    await tx.product.updateMany({
-                        where: { id: item.productId!, companyId },
-                        data: { quantityInStock: { increment: item.quantity } },
-                    })
-                }
+            if (status === "CANCELLED") {
+                await recordAudit(tx, ctx, {
+                    action: "SALE_CANCELLED",
+                    entity: "Sale",
+                    entityId: id,
+                    summary: `Venda #${current.number} cancelada`,
+                    details: { number: current.number, from: current.status, total: Number(current.total) },
+                })
             }
 
-            return tx.sale.update({ where: { id }, data: { status }, include: saleInclude })
+            return tx.sale.findUniqueOrThrow({ where: { id }, include: saleInclude })
         })
 
         return NextResponse.json(toSale(sale))

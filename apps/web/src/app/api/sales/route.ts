@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server"
 import { getDb } from "@/_lib/db"
-import { HttpError, handleError, parseBody, requireCompanyId } from "@/_lib/api"
+import { HttpError, handleError, parseBody, requireAccess } from "@/_lib/api"
+import { lockOpenRegisterId } from "@/_lib/cash"
+import { nextNumber } from "@/_lib/counters"
+import { FORBIDDEN, can } from "@/_lib/permissions"
+import { moveStock } from "@/_lib/stock"
 import { saleInclude, toSale } from "@/_lib/serializers"
 import { createSaleSchema } from "@/_lib/schemas"
 import { toCents } from "@/_lib/format"
@@ -12,7 +16,7 @@ const SORT_FIELDS = ["createdAt", "number", "total", "subtotal", "discount", "cu
 
 export async function GET(req: Request) {
     try {
-        const companyId = await requireCompanyId()
+        const { companyId } = await requireAccess("sales.read")
         const query = parseListQuery(req, { fields: SORT_FIELDS, default: "createdAt", order: "desc" })
         const number = parseNumericQuery(query.q)
 
@@ -45,10 +49,13 @@ export async function GET(req: Request) {
     }
 }
 
+// Venda concluída baixa o estoque (movimentação SALE) e entra no caixa aberto do operador, se houver
 export async function POST(req: Request) {
     try {
-        const companyId = await requireCompanyId()
+        const ctx = await requireAccess("sales.create")
+        const { companyId } = ctx
         const data = await parseBody(req, createSaleSchema)
+        if (data.status === "COMPLETED" && !can(ctx.role, "sales.complete")) throw new HttpError(FORBIDDEN, 403)
 
         const sale = await getDb().$transaction(async (tx) => {
             // Preços vêm do banco, nunca do cliente
@@ -83,20 +90,11 @@ export async function POST(req: Request) {
                 : null
             if (data.customerId && !customer) throw new HttpError("Cliente não encontrado", 404)
 
-            // Venda concluída baixa o estoque; o filtro gte evita estoque negativo mesmo com vendas simultâneas
-            if (data.status === "COMPLETED") {
-                for (const item of items) {
-                    const { count } = await tx.product.updateMany({
-                        where: { id: item.productId, companyId, quantityInStock: { gte: item.quantity } },
-                        data: { quantityInStock: { decrement: item.quantity } },
-                    })
-                    if (count === 0) throw new HttpError(`Estoque insuficiente para ${item.productName}`, 409)
-                }
-            }
-
-            return tx.sale.create({
+            const completed = data.status === "COMPLETED"
+            const created = await tx.sale.create({
                 data: {
                     companyId,
+                    number: await nextNumber(tx, companyId, "saleCounter"),
                     subtotal,
                     discount: data.discount,
                     total: toCents(subtotal - data.discount),
@@ -106,10 +104,19 @@ export async function POST(req: Request) {
                     cashierName: cashier?.name,
                     customerId: customer?.id,
                     customerName: customer?.name,
+                    cashRegisterId: completed ? await lockOpenRegisterId(tx, ctx) : null,
                     items: { create: items },
                 },
-                include: saleInclude,
             })
+
+            // Sem estoque suficiente, moveStock lança 409 e a transação inteira (venda inclusa) é desfeita
+            if (completed) {
+                for (const item of items) {
+                    await moveStock(tx, ctx, { productId: item.productId, delta: -item.quantity, type: "SALE", saleId: created.id })
+                }
+            }
+
+            return tx.sale.findUniqueOrThrow({ where: { id: created.id }, include: saleInclude })
         })
 
         return NextResponse.json(toSale(sale), { status: 201 })

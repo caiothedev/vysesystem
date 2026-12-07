@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server"
 import { getDb } from "@/_lib/db"
-import { HttpError, handleError, parseBody, requireCompanyId } from "@/_lib/api"
+import { HttpError, handleError, parseBody, requireAccess } from "@/_lib/api"
+import { recordAudit } from "@/_lib/audit"
 import { toClient } from "@/_lib/serializers"
 import { clientSchema } from "@/_lib/schemas"
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
     try {
-        const companyId = await requireCompanyId()
+        const { companyId } = await requireAccess("clients.write")
         const { id } = await params
         const data = await parseBody(req, clientSchema.partial())
 
@@ -24,11 +25,22 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 
 export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
     try {
-        const companyId = await requireCompanyId()
+        const ctx = await requireAccess("clients.delete")
         const { id } = await params
 
-        const { count } = await getDb().client.deleteMany({ where: { id, companyId } })
-        if (count === 0) throw new HttpError("Cliente não encontrado", 404)
+        await getDb().$transaction(async (tx) => {
+            const client = await tx.client.findFirst({ where: { id, companyId: ctx.companyId } })
+            if (!client) throw new HttpError("Cliente não encontrado", 404)
+
+            await tx.client.delete({ where: { id } })
+            await recordAudit(tx, ctx, {
+                action: "CLIENT_DELETED",
+                entity: "Client",
+                entityId: id,
+                summary: `Cliente ${client.name} excluído`,
+                details: { name: client.name, email: client.email },
+            })
+        })
 
         return new NextResponse(null, { status: 204 })
     } catch (error) {
