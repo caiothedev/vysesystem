@@ -34,7 +34,9 @@ export default function AccountDeleted() {
                         </svg>
                     </div>
                     <div className="flex flex-col gap-2">
-                        <h1 className="text-[34px] leading-tight">Sua conta foi excluída</h1>
+                        <h1 className="text-[34px] max-[1280px]:text-[32px] max-[1024px]:text-[28px] leading-tight">
+                            Sua conta foi excluída
+                        </h1>
                         <span className="text-[var(--sub-text)] text-[18px]">
                             Sentiremos sua falta! Sua conta e os dados vinculados a ela foram removidos do Vysesystem e sua sessão foi encerrada em todos os dispositivos.
                         </span>

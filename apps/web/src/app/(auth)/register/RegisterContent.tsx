@@ -5,7 +5,7 @@ import { Suspense, useState } from "react"
 import { useAuth } from "@/_contexts/AuthContext"
 import { PASSWORD_MIN_LENGTH } from "@/_lib/constants"
 
-const inputClassName = "py-2 px-3 border-2 border-[var(--foreground)] focus:border-[var(--middleground)] rounded-[15px] transition-fast cursor-pointer outline-none"
+const inputClassName = "py-2 px-3 border-2 border-[var(--foreground)] focus:border-[var(--middleground)] rounded-[15px] transition-fast outline-none"
 
 function RegisterForm() {
     const { register } = useAuth()

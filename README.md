@@ -117,8 +117,9 @@ Run at the repository root:
 
 | Command | What it does |
 | --- | --- |
-| `npm run dev` | Starts the web app in development mode |
-| `npm run dev:desktop` | Opens the desktop app (Electron) in development mode; needs the web app running |
+| `npm run dev` | Starts the web app and the desktop app (Electron) together in development mode; the desktop waits for the web app on port 3000 |
+| `npm run dev:web` | Starts only the web app |
+| `npm run dev:desktop` | Opens only the desktop app (Electron) in development mode; needs the web app running |
 | `npm run dev:mobile` | Starts Expo (mobile app) |
 | `npm run build` | Production build of the web app |
 | `npm run start` | Runs the generated build of the web app |

@@ -6,7 +6,7 @@ O desktop não acessa o banco de dados: ele é um cliente da API do app web (`ap
 
 ## Rodando
 
-Na raiz do monorepo, com o web já rodando (`npm run dev`):
+Na raiz do monorepo, `npm run dev` sobe o web e o desktop juntos (o desktop espera o web responder na porta 3000). Para abrir só o desktop, com o web já rodando (`npm run dev:web`):
 
 ```bash
 npm run dev:desktop

@@ -55,8 +55,9 @@ npm run db:seed --workspace=vysesystem-web
 Run the app you are going to change:
 
 ```bash
-npm run dev           # web at http://localhost:3000
-npm run dev:desktop   # desktop (Electron), consumes the web API: keep `npm run dev` running
+npm run dev           # web at http://localhost:3000 + desktop (Electron), which opens once the web app is up
+npm run dev:web       # web only
+npm run dev:desktop   # desktop only (consumes the web API: keep `npm run dev:web` running)
 npm run dev:mobile    # mobile via Expo
 ```
 
@@ -155,7 +156,7 @@ chore: atualiza next para 15.3.4
 
 ## Security
 
-Don't open public issues for vulnerabilities. Contact the maintainer directly on GitHub ([@caiovisuals](https://github.com/caiothedev)).
+Don't open public issues for vulnerabilities. Contact the maintainer directly on GitHub ([@caiothedev](https://github.com/caiothedev)).
 
 Never commit `.env` files, keys or user data.
 

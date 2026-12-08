@@ -96,7 +96,7 @@ export default function LandingPage() {
         <div className="flex flex-col">
             <Header />
             <section id="hero" className="flex flex-row max-[1440px]:flex-col px-6 sm:px-10 md:px-16 lg:px-24 xl:px-32 2xl:px-64 max-[1440px]:py-25 gap-16 min-h-[calc(100vh-96px)] max-[1440px]:min-h-0 overflow-hidden">
-                <div className="w-[50%] flex flex-col gap-16 max-[1280px]:gap-12 justify-center mb-[100px]">
+                <div className="w-[50%] max-[1440px]:w-full flex flex-col gap-16 max-[1280px]:gap-12 justify-center mb-[100px] max-[1440px]:mb-[32px]">
                     <div className="flex flex-col gap-8 max-[1280px]:gap-6">
                         <Affirmation />
                         <h1 className="text-[68px] max-[768px]:text-[46px] max-[640px]:text-[32px]">
@@ -112,7 +112,7 @@ export default function LandingPage() {
                         <WhyButton />
                     </div>
                 </div>
-                <div className="w-[50%] mb-[100px] max-[1440px]:mb-[50px] relative ">
+                <div className="w-[50%] max-[1440px]:w-full mb-[100px] max-[1440px]:mb-[50px] relative ">
                     <Desktop />
                     <Mobile />
                 </div>

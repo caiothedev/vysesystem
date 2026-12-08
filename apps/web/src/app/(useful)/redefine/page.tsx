@@ -63,14 +63,14 @@ export default function Redefine() {
                     {beliefs.map((belief, index) => (
                         <div key={belief.title} className="flex flex-col gap-3 pt-6 border-t-2 border-[var(--foreground)]">
                             <span className="text-[var(--text-head)]">{String(index + 1).padStart(2, "0")}</span>
-                            <h3 className="text-[26px] max-[768px]:text-[22px]">{belief.title}</h3>
+                            <h3 className="text-[26px] max-[1024px]:text-[24px] max-[768px]:text-[22px]">{belief.title}</h3>
                             <p className="text-[var(--sub-text)] max-w-[520px]">{belief.description}</p>
                         </div>
                     ))}
                 </div>
             </section>
             <section id="manifesto-signature" className="flex flex-col px-6 sm:px-10 md:px-16 lg:px-24 xl:px-32 2xl:px-64 py-24 max-[768px]:py-16 gap-6">
-                <p className="text-[22px] max-[768px]:text-[18px] text-[var(--sub-text)] max-w-[760px]">
+                <p className="text-[22px] max-[1024px]:text-[20px] max-[768px]:text-[18px] text-[var(--sub-text)] max-w-[760px]">
                     Não queremos ser mais um sistema que você aprende a tolerar. Queremos ser a ferramenta que faz o seu cliente voltar, e que faz você ter vontade de abrir a loja amanhã.
                 </p>
                 <span className="text-[18px]">Equipe Vyse</span>

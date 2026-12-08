@@ -12,7 +12,7 @@ export default function FeatureCard({ icon, title, description }: FeatureCardPro
                     {icon}
                 </svg>
             </div>
-            <h3 className="text-[22px]">{title}</h3>
+            <h3 className="text-[22px] max-[1024px]:text-[20px]">{title}</h3>
             <p className="text-[var(--sub-text)]">{description}</p>
         </div>
     )

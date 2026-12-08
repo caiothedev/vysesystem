@@ -12,10 +12,11 @@
     "npm": ">=10"
   },
   "scripts": {
-    "dev": "npm run dev --workspace=vysesystem-web",
+    "dev": "concurrently -n web,desktop -c magenta,cyan \"npm:dev:web\" \"npm:dev:desktop:wait\"",
     "dev:web": "npm run dev --workspace=vysesystem-web",
     "dev:mobile": "npm run start --workspace=vysesystem-app",
     "dev:desktop": "npm run dev --workspace=vysesystem-desktop",
+    "dev:desktop:wait": "wait-on -t 180000 tcp:localhost:3000 && npm run dev:desktop",
     "build": "npm run build --workspace=vysesystem-web",
     "build:desktop": "npm run build --workspace=vysesystem-desktop",
     "dist:desktop": "npm run dist --workspace=vysesystem-desktop",
@@ -26,5 +27,9 @@
     "test:integration": "npm run test:integration --workspace=vysesystem-web",
     "test:e2e": "npm run test:e2e --workspace=vysesystem-web",
     "check": "npm run lint && npm run typecheck && npm run test"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0",
+    "wait-on": "^9.5.1"
   }
 }

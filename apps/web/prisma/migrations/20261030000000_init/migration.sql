@@ -41,7 +41,7 @@ CREATE TABLE "PasswordResetToken" (
 CREATE TABLE "Company" (
     "id" TEXT NOT NULL,
     "name" TEXT NOT NULL,
-    "image" TEXT NOT NULL DEFAULT '/uploads/profile.png',
+    "image" TEXT NOT NULL DEFAULT '/uploads/profile.jpg',
     "cnpj" TEXT NOT NULL DEFAULT '',
     "address" TEXT NOT NULL DEFAULT '',
     "phone" TEXT NOT NULL DEFAULT '',

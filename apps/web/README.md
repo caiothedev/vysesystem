@@ -8,7 +8,7 @@ Na raiz do monorepo:
 
 ```bash
 npm install
-npm run dev
+npm run dev:web   # só o web; `npm run dev` sobe o web e o desktop juntos
 ```
 
 ## Organização

@@ -1,4 +1,4 @@
-const REPO = "caiovisuals/vysesystem"
+const REPO = "caiothedev/vysesystem"
 
 // Busca no servidor: a CSP (connect-src 'self') bloqueia chamadas do navegador à API do GitHub,
 // e o cache de 1h evita estourar o limite de 60 requisições/hora da API sem token

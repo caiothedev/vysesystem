@@ -55,8 +55,9 @@ npm run db:seed --workspace=vysesystem-web
 Rode o app que for alterar:
 
 ```bash
-npm run dev           # web em http://localhost:3000
-npm run dev:desktop   # desktop (Electron), consome a API do web: deixe o `npm run dev` rodando
+npm run dev           # web em http://localhost:3000 + desktop (Electron), que abre quando o web estiver no ar
+npm run dev:web       # só o web
+npm run dev:desktop   # só o desktop (consome a API do web: deixe o `npm run dev:web` rodando)
 npm run dev:mobile    # mobile via Expo
 ```
 
@@ -155,7 +156,7 @@ chore: atualiza next para 15.3.4
 
 ## Segurança
 
-Não abra issues públicas para vulnerabilidades. Entre em contato diretamente com o mantenedor pelo GitHub ([@caiovisuals](https://github.com/caiothedev)).
+Não abra issues públicas para vulnerabilidades. Entre em contato diretamente com o mantenedor pelo GitHub ([@caiothedev](https://github.com/caiothedev)).
 
 Nunca commite arquivos `.env`, chaves ou dados de usuários.
 

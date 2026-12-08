@@ -117,8 +117,9 @@ Execute na raiz do repositório:
 
 | Comando | O que faz |
 | --- | --- |
-| `npm run dev` | Sobe o app web em modo desenvolvimento |
-| `npm run dev:desktop` | Abre o app desktop (Electron) em modo desenvolvimento; precisa do web rodando |
+| `npm run dev` | Sobe o app web e o desktop (Electron) juntos em modo desenvolvimento; o desktop espera o web na porta 3000 |
+| `npm run dev:web` | Sobe só o app web |
+| `npm run dev:desktop` | Abre só o app desktop (Electron) em modo desenvolvimento; precisa do web rodando |
 | `npm run dev:mobile` | Sobe o Expo (app mobile) |
 | `npm run build` | Build de produção do app web |
 | `npm run start` | Executa o build gerado do app web |

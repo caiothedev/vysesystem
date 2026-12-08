@@ -44,7 +44,7 @@ model PasswordResetToken {
 model Company {
     id                  String        @id @default(uuid())
     name                String
-    image               String        @default("/uploads/profile.png")
+    image               String        @default("/uploads/profile.jpg")
     cnpj                String        @default("")
     address             String        @default("")
     phone               String        @default("")

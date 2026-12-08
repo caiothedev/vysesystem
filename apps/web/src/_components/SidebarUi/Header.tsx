@@ -95,7 +95,7 @@ export default function Header() {
                             onClick={() => select(item.id)}
                             className={`${itemClass} ${item.id === company.id ? "bg-[var(--middleground)] hover:bg-[var(--middleground)]" : ""}`}
                         >
-                            <img src={item.image || "/profile.png"} alt="" className="size-[25px] rounded-full object-cover" />
+                            <img src={item.image || "/profile.jpg"} alt="" className="size-[25px] rounded-full object-cover" />
                             <span className="truncate flex-1">{item.name}</span>
                             {switchingTo === item.id && <span className="text-[13px] text-[var(--sub-text)]">Abrindo</span>}
                         </button>

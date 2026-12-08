@@ -5,6 +5,8 @@ import { Suspense, useState } from "react"
 import { useAuth } from "@/_contexts/AuthContext"
 import { useSearchParams } from "next/navigation"
 
+const inputClassName = "py-2 px-3 border-2 border-[var(--foreground)] focus:border-[var(--middleground)] rounded-[15px] transition-fast outline-none"
+
 function LoginForm() {
     const { login } = useAuth()
     const searchParams = useSearchParams()
@@ -79,7 +81,7 @@ function LoginForm() {
                                 value={formData.username}
                                 onChange={(e) => setFormData((prev) => ({ ...prev, username: e.target.value, }))}
                                 required
-                                className="py-2 px-3 border-2 border-[var(--foreground)] focus:border-[var(--middleground)] rounded-[15px] transition-fast cursor-pointer outline-none"
+                                className={inputClassName}
                             />
                         </div>
                         <div className="flex flex-col gap-2 relative">
@@ -90,7 +92,7 @@ function LoginForm() {
                                 value={formData.password}
                                 onChange={(e) => setFormData((prev) => ({ ...prev, password: e.target.value, }))}
                                 required
-                                className="py-2 px-3 border-2 border-[var(--foreground)] focus:border-[var(--middleground)] rounded-[15px] transition-fast cursor-pointer outline-none"
+                                className={inputClassName}
                             />
                             <button
                                 type="button"

@@ -18,7 +18,7 @@ export default function ErrorPage({ error, reset }: ErrorProps) {
             <title>Erro - Vysesystem</title>
             <div className="flex flex-col items-center gap-2">
                 <h2 className="text-[50px] font-[700] leading-12">Erro</h2>
-                <span className="text-[22px]">Algo deu errado ao carregar esta página</span>
+                <span className="text-[22px] max-[1024px]:text-[20px]">Algo deu errado ao carregar esta página</span>
                 {error.digest && (
                     <span className="text-[14px] text-[var(--sub-text)]">Código: {error.digest}</span>
                 )}
