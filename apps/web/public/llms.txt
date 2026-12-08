@@ -88,6 +88,6 @@ As listagens (`GET` de produtos, clientes, colaboradores, fornecedores, vendas, 
 
 ## Opcional
 
-- [Repositório no GitHub](https://github.com/caiovisuals/vysesystem): código-fonte dos apps web, desktop e mobile
-- [README do projeto](https://github.com/caiovisuals/vysesystem/blob/main/README.md): tecnologias usadas e como rodar localmente
-- [Guia de contribuição](https://github.com/caiovisuals/vysesystem/blob/main/CONTRIBUTING.md): como contribuir com o projeto
+- [Repositório no GitHub](https://github.com/caiothedev/vysesystem): código-fonte dos apps web, desktop e mobile
+- [README do projeto](https://github.com/caiothedev/vysesystem/blob/main/README.md): tecnologias usadas e como rodar localmente
+- [Guia de contribuição](https://github.com/caiothedev/vysesystem/blob/main/CONTRIBUTING.md): como contribuir com o projeto

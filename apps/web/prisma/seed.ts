@@ -1,6 +1,3 @@
-// Popula o banco com os dados de demonstração de prisma/seed.
-// Roda com `npm run db:seed` (e automaticamente após `npm run db:reset`).
-import { loadEnvConfig } from "@next/env"
 import { PrismaPg } from "@prisma/adapter-pg"
 import { PrismaClient } from "../src/generated/prisma/client"
 import { hashPassword } from "../src/_lib/password"
@@ -11,8 +8,9 @@ import { products } from "./seed/products"
 import { employees } from "./seed/employees"
 import { suppliers } from "./seed/suppliers"
 import { sales } from "./seed/sales"
+import { loadRootEnv } from "../load-env"
 
-loadEnvConfig(process.cwd())
+loadRootEnv()
 
 const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }) })
 

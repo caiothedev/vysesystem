@@ -1,4 +1,4 @@
-# VYSESYSTEM - DESKTOP
+# VYSESYSTEM (DESKTOP) - ᴇɴ
 
 Aplicativo desktop do VYSESYSTEM para o caixa, feito com Electron, React e Vite ([electron-vite](https://electron-vite.org)). Roda no Windows, no macOS e no Linux.
 
@@ -9,7 +9,7 @@ O desktop não acessa o banco de dados: ele é um cliente da API do app web (`ap
 Na raiz do monorepo, `npm run dev` sobe o web e o desktop juntos (o desktop espera o web responder na porta 3000). Para abrir só o desktop, com o web já rodando (`npm run dev:web`):
 
 ```bash
-npm run dev:desktop
+npm  :desktop
 ```
 
 Entre com o mesmo usuário do web (no banco de demonstração: `caio` / `12345678`).
@@ -18,7 +18,7 @@ Entre com o mesmo usuário do web (no banco de demonstração: `caio` / `1234567
 
 O app usa `http://localhost:3000` por padrão. Para trocar:
 
-- **No build:** copie `.env.example` para `.env` e ajuste `MAIN_VITE_API_URL`. O valor fica embutido no app gerado.
+- **No build:** ajuste `MAIN_VITE_API_URL` no `.env` da raiz do monorepo (o mesmo do app web; veja o `.env.example` da raiz). O valor fica embutido no app gerado. Só variáveis com o prefixo `MAIN_VITE_` entram no app, então os segredos do web não vão junto.
 - **Ao abrir o app:** defina a variável de ambiente `VYSE_API_URL`, que tem prioridade sobre a do build.
 
 Em produção, use sempre uma URL `https://`.

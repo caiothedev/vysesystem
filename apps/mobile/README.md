@@ -1,4 +1,4 @@
-# VYSESYSTEM - MOBILE
+# VYSESYSTEM (MOBILE) - ᴇɴ
 
 App mobile do VYSESYSTEM, feito com Expo e Expo Router.
 

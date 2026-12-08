@@ -1,8 +1,7 @@
-import { loadEnvConfig } from "@next/env"
 import { defineConfig } from "prisma/config"
+import { loadRootEnv } from "./load-env"
 
-// Lê o .env.local do app, assim como o Next.js
-loadEnvConfig(process.cwd())
+loadRootEnv()
 
 export default defineConfig({
     schema: "prisma/schema.prisma",

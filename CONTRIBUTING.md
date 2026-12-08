@@ -42,10 +42,10 @@ Step by step:
 git clone https://github.com/caiothedev/vysesystem.git
 cd vysesystem
 npm install
-cp apps/web/.env.example apps/web/.env.local
+cp .env.example .env
 ```
 
-Fill in `AUTH_SECRET` in `apps/web/.env.local` (generate it with `openssl rand -hex 32`) and `DATABASE_URL` with the URL of a Postgres database (for development, `npx prisma dev --detach` inside `apps/web` starts a local one and prints the URL). `REDIS_URL` is optional. Then prepare the database:
+All variables live in this single `.env` at the root (the web and desktop apps read it). Fill in `AUTH_SECRET` (generate it with `openssl rand -hex 32`) and `DATABASE_URL` with the URL of a Postgres database (for development, `npx prisma dev --detach` inside `apps/web` starts a local one and prints the URL). `REDIS_URL` is optional. Then prepare the database:
 
 ```bash
 npm run db:migrate --workspace=vysesystem-web

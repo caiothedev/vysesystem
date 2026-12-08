@@ -67,7 +67,7 @@ Requisitos: **Node.js 22** (veja `.nvmrc`) e **npm 10+**.
 npm install
 ```
 
-O app web lê variáveis de `apps/web/.env.local`. Copie `apps/web/.env.example` e defina:
+Todas as variáveis de ambiente do monorepo ficam num único `.env` na raiz do repositório, lido pelo app web (Next.js, Prisma, seed) e pelo desktop. Copie `.env.example` para `.env` (`cp .env.example .env`) e defina:
 
 - `AUTH_SECRET`: assina o cookie de sessão (obrigatória em produção; gere com `openssl rand -hex 32`).
 - `DATABASE_URL`: URL de um banco Postgres.
@@ -109,7 +109,7 @@ O desktop não acessa o banco: ele consome a API do app web. Com o web rodando (
 npm run dev:desktop
 ```
 
-Por padrão ele usa `http://localhost:3000`. Para apontar para outro servidor, copie `apps/desktop/.env.example` para `apps/desktop/.env` e ajuste `MAIN_VITE_API_URL`, ou defina `VYSE_API_URL` ao abrir o app. Detalhes em [`apps/desktop/README.md`](./apps/desktop/README.md).
+Por padrão ele usa `http://localhost:3000`. Para apontar para outro servidor, ajuste `MAIN_VITE_API_URL` no `.env` da raiz, ou defina `VYSE_API_URL` ao abrir o app. Detalhes em [`apps/desktop/README.md`](./apps/desktop/README.md).
 
 ## Scripts disponíveis
 

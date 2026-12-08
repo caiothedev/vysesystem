@@ -26,6 +26,6 @@ linux:
 # Atualização automática: os instaladores e os arquivos latest*.yml vão para as Releases do GitHub
 publish:
   provider: github
-  owner: caiovisuals
+  owner: caiothedev
   repo: vysesystem
   releaseType: draft

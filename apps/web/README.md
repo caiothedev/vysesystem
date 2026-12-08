@@ -1,4 +1,4 @@
-# VYSESYSTEM - WEB
+# VYSESYSTEM (WEB) - ᴇɴ
 
 Aplicação web do VYSESYSTEM, feito com Next.js e React.
 
