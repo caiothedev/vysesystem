@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import toast from "react-hot-toast"
 import { cancelPurchase, createPurchase, getPurchases, type PurchaseListParams } from "@vysesystem/api-client"
+import { fiscalQueryKey } from "@/_hooks/use-fiscal"
 
 export const purchasesQueryKey = ["purchases"] as const
 
@@ -19,6 +20,7 @@ function useInvalidatePurchases() {
         queryClient.invalidateQueries({ queryKey: purchasesQueryKey }),
         queryClient.invalidateQueries({ queryKey: ["products"] }),
         queryClient.invalidateQueries({ queryKey: ["stock-movements"] }),
+        queryClient.invalidateQueries({ queryKey: fiscalQueryKey }),
     ])
 }
 

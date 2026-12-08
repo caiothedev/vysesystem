@@ -118,7 +118,7 @@ Header pattern: **title in `--text` + description right below in `--sub-text`, `
 ### Spacing
 
 - Dashboard content: `p-[18px]` with `gap-[15px]` between blocks.
-- Sidebar: fixed `350px` width, `p-[10px]`, items with `gap-[8px]`.
+- Sidebar: fixed `350px` width from `lg` up (a drawer of up to `85vw` below it), `p-[10px]`, items with `gap-[8px]`.
 - Landing: progressive horizontal padding `px-6 sm:px-10 md:px-16 lg:px-24 xl:px-32 2xl:px-64` and sections with `py-24` (`py-16` ≤768).
 - Card grid: `gap-4` (app) / `gap-6` (marketing).
 

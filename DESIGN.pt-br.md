@@ -118,7 +118,7 @@ Padrão de cabeçalho: **título em `--text` + descrição logo abaixo em `--sub
 ### Espaçamento
 
 - Conteúdo do dashboard: `p-[18px]` com `gap-[15px]` entre blocos.
-- Sidebar: largura fixa de `350px`, `p-[10px]`, itens com `gap-[8px]`.
+- Sidebar: largura fixa de `350px` a partir de `lg` (abaixo disso, gaveta de até `85vw`), `p-[10px]`, itens com `gap-[8px]`.
 - Landing: padding horizontal progressivo `px-6 sm:px-10 md:px-16 lg:px-24 xl:px-32 2xl:px-64` e seções com `py-24` (`py-16` ≤768).
 - Grade de cards: `gap-4` (app) / `gap-6` (marketing).
 

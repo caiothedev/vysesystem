@@ -37,10 +37,10 @@ export default function Settings() {
     }
 
     return (
-        <div className="w-full h-full p-4 flex flex-row gap-8">
-            <div className="w-[20%] h-full flex flex-col gap-[5px]">
-                <div className="flex flex-col gap-1">  
-                    <label className="text-[var(--sub-text)]">Configurações do Usuário</label>
+        <div className="w-full h-full p-4 flex flex-col md:flex-row gap-6 md:gap-8">
+            <nav aria-label="Seções das configurações" className="w-full md:w-[240px] md:min-w-[240px] xl:w-[20%] flex flex-row md:flex-col gap-3 md:gap-[5px] overflow-x-auto md:overflow-visible pb-1 md:pb-0 shrink-0">
+                <div className="flex flex-row md:flex-col gap-1">
+                    <span className="hidden md:block text-[var(--sub-text)]">Configurações do Usuário</span>
                     <MenuItemButton 
                         onClick={() => setActiveMain("MyAccount")} 
                         label="Minha Conta" 
@@ -78,8 +78,8 @@ export default function Settings() {
                         }
                     />
                 </div>
-                <div className="flex flex-col gap-1">  
-                    <label className="text-[var(--sub-text)]">Configurações da Plataforma</label>
+                <div className="flex flex-row md:flex-col gap-1">
+                    <span className="hidden md:block text-[var(--sub-text)]">Configurações da Plataforma</span>
                     <MenuItemButton 
                         onClick={() => setActiveMain("Devices")} 
                         label="Dispositivos" 
@@ -129,8 +129,8 @@ export default function Settings() {
                         }
                     />
                 </div>
-                <div className="flex flex-col gap-1">  
-                    <label className="text-[var(--sub-text)]">Outros</label>
+                <div className="flex flex-row md:flex-col gap-1">
+                    <span className="hidden md:block text-[var(--sub-text)]">Outros</span>
                     <MenuItemButton 
                         onClick={() => setActiveMain("Exit")} 
                         label="Sair" 
@@ -144,8 +144,8 @@ export default function Settings() {
                         }
                     />
                 </div>
-            </div>
-            <div className="w-[80%] h-full">
+            </nav>
+            <div className="w-full md:flex-1 min-w-0 h-full">
                 {renderMain()}
             </div>
 		</div>

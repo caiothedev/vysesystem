@@ -8,7 +8,6 @@ import {
     RowSelectionState,
     SortingState,
     VisibilityState,
-    flexRender,
     getCoreRowModel,
     useReactTable,
 } from "@tanstack/react-table"
@@ -25,6 +24,7 @@ import AddClient from "@/_components/RegisterUi/AddClient"
 import EditClient from "@/_components/RegisterUi/EditClient"
 import DeleteClient from "@/_components/RegisterUi/DeleteClient"
 import ClearFiltersButton from "@/_components/RegisterUi/ClearFiltersButton"
+import DataTable from "@/_components/RegisterUi/DataTable"
 import PaginationBar from "@/_components/RegisterUi/PaginationBar"
 
 import ModalAddClient from "@/_components/Modals/ModalAddClient"
@@ -199,7 +199,7 @@ export default function Clients() {
         <>
             <div className="w-full h-full flex flex-col space-y-[15px] p-[18px]">
                 <div className="flex flex-row flex-wrap items-center justify-between gap-[15px]">
-                    <div className="flex flex-row items-center gap-[15px]">
+                    <div className="flex flex-row flex-wrap items-center gap-[15px]">
                         <SearchInput
                             value={search}
                             onChange={(event) => {
@@ -226,72 +226,20 @@ export default function Clients() {
                             }}
                         />
                     </div>
-                    <div className="flex flex-row items-center gap-2">
+                    <div className="flex flex-row flex-wrap items-center gap-2">
                         {canDeleteRole && <DeleteClient onClick={() => { setDeleteCount(selectedRowsCount); setIsDeleteModalOpen(true) }} disabled={!canDelete} />}
                         <EditClient onClick={handleEditClick} disabled={!canEdit} />
                         <AddClient onClick={() => setIsAddModalOpen(true)} disabled={!canAdd} />
                     </div>
                 </div>
-                <div className="relative w-full overflow-x-auto">
-                    <table className="w-full">
-                        <thead>
-                            {table.getHeaderGroups().map(headerGroup => (
-                            <tr key={headerGroup.id}>
-                                {headerGroup.headers.map(header => (
-                                    <th key={header.id} className={`p-2 ${
-                                        header.column.id === "select" ? "text-center" : "text-left"
-                                    }`}>
-                                        {header.isPlaceholder ? null : (
-                                        <button
-                                            onClick={header.column.getToggleSortingHandler()}
-                                            className={`flex items-center gap-2 w-full ${
-                                                header.column.id === "select"
-                                                ? "justify-center"
-                                                : "justify-start"
-                                            }`}
-                                        >
-                                            {flexRender(header.column.columnDef.header, header.getContext())}
-                                            {{
-                                            asc: "↑",
-                                            desc: "↓",
-                                            }[header.column.getIsSorted() as string] ?? null}
-                                        </button>
-                                        )}
-                                    </th>
-                                ))}
-                            </tr>
-                            ))}
-                        </thead>
-                        <tbody>
-                            {table.getRowModel().rows.length === 0 ? (
-                                <tr>
-                                    <td colSpan={columns.length} className="text-center py-4 text-[var(--sub-text)]">
-                                        {isLoading
-                                            ? "Carregando clientes"
-                                            : error
-                                                ? `Não foi possível carregar os clientes: ${error.message}`
-                                                : "Não há clientes registrados."}
-                                    </td>
-                                </tr>
-                            ) : (
-                                table.getRowModel().rows.map(row => (
-                                    <tr key={row.id}>
-                                        {row.getVisibleCells().map(cell => (
-                                            <td
-                                                key={cell.id}
-                                                className={`p-2 border-t-2 border-[var(--foreground)] ${
-                                                    cell.column.id === "select" ? "text-center" : ""
-                                                }`}
-                                            >
-                                                {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                                            </td>
-                                        ))}
-                                    </tr>
-                                ))
-                            )}
-                        </tbody>
-                    </table>
-                </div>
+                <DataTable
+                    table={table}
+                    emptyMessage={isLoading
+                        ? "Carregando clientes"
+                        : error
+                            ? `Não foi possível carregar os clientes: ${error.message}`
+                            : debouncedSearch || selectedTag ? "Nenhum cliente encontrado." : "Não há clientes registrados."}
+                />
                 <PaginationBar
                     page={pagination.pageIndex + 1}
                     totalPages={totalPages}

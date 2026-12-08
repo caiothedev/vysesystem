@@ -1,4 +1,4 @@
-import { Employee, ListParams, Paginated } from "@vysesystem/types"
+import { Employee, ListParams, Paginated, WorkShift } from "@vysesystem/types"
 import type { EmployeeInput } from "@vysesystem/schemas"
 import { request } from "./http"
 import { mapPage, toQuery } from "./query"
@@ -7,7 +7,9 @@ function reviveEmployee(employee: Employee): Employee {
     return { ...employee, hireDate: new Date(employee.hireDate) }
 }
 
-export async function getEmployees(params: ListParams = {}) {
+export type EmployeeListParams = ListParams & { workShift?: WorkShift }
+
+export async function getEmployees(params: EmployeeListParams = {}) {
     const page = await request<Paginated<Employee>>(`/api/employees${toQuery(params)}`)
     return mapPage(page, reviveEmployee)
 }

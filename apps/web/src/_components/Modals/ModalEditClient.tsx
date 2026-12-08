@@ -46,7 +46,7 @@ export default function ModalEditClient({ open, client, onClose, onSave }: Props
     }
 
     return (
-        <div className={`fixed modal-overlay flex items-center justify-center transition-fast ${open ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"}`} onClick={onClose}>
+        <div className={`fixed modal-overlay flex items-center justify-center p-3 transition-fast ${open ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"}`} onClick={onClose}>
             <form onSubmit={submit} className={`bg-[var(--background)] p-6 rounded-2xl space-y-3 w-full max-w-md transition-fast ${open ? "scale-100" : "scale-95"}`} onClick={(e) => e.stopPropagation()}>
                 <h2 className="text-2xl font-semibold pb-1">Editar Cliente</h2>
                 <FormField label="Nome">

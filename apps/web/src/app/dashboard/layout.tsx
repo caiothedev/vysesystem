@@ -1,6 +1,8 @@
 "use client"
 
 import Link from "next/link"
+import { useEffect, useState } from "react"
+import { usePathname } from "next/navigation"
 import { Toaster } from "react-hot-toast"
 import { Sidebar } from "@/_components/Sidebar"
 import ProtectedRoute from "@/_components/ProtectedRoute"
@@ -8,6 +10,21 @@ import { useAuth } from "@/_contexts/AuthContext"
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
     const { logout } = useAuth()
+    const pathname = usePathname()
+    const [isMenuOpen, setIsMenuOpen] = useState(false)
+
+    useEffect(() => {
+        setIsMenuOpen(false)
+    }, [pathname])
+
+    useEffect(() => {
+        if (!isMenuOpen) return
+        function handleKeyDown(e: KeyboardEvent) {
+            if (e.key === "Escape") setIsMenuOpen(false)
+        }
+        window.addEventListener("keydown", handleKeyDown)
+        return () => window.removeEventListener("keydown", handleKeyDown)
+    }, [isMenuOpen])
 
     const handleLogout = async () => {
         if (confirm("Tem certeza que deseja sair?")) {
@@ -18,8 +35,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     return (
         <ProtectedRoute>
             <Toaster />
-            <div className="flex flex-row w-screen h-screen">
-                <Sidebar />
+            <div className="flex flex-row w-screen h-screen overflow-hidden">
+                <Sidebar open={isMenuOpen} onClose={() => setIsMenuOpen(false)} />
                 <div className="flex flex-col w-full h-full">
                     <header className="flex flex-row w-full p-[18px] pb-[0] items-center justify-between">
                         <Link href="/dashboard" className="flex flex-row items-center transition-normal hover:brightness-75">
@@ -49,7 +66,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                             </button>
                         </div>
                     </header>
-                    {children}
+                    <main className="flex-1 min-h-0 overflow-y-auto">
+                        {children}
+                    </main>
                 </div>
             </div>
         </ProtectedRoute>

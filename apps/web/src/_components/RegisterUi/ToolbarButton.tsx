@@ -18,7 +18,7 @@ export default function ToolbarButton({ onClick, disabled = false, danger = fals
             onClick={onClick}
             disabled={disabled}
             className={cn(
-                "px-[15px] py-[5px] bg-[var(--foreground)] hover:bg-[var(--middleground)] rounded-[15px] disabled:text-[var(--sub-text)] transition-normal disabled:cursor-default enabled:cursor-pointer",
+                "whitespace-nowrap px-[15px] py-[5px] bg-[var(--foreground)] hover:bg-[var(--middleground)] rounded-[15px] disabled:text-[var(--sub-text)] transition-normal disabled:cursor-default enabled:cursor-pointer",
                 danger && "enabled:hover:text-red-400",
             )}
         >

@@ -10,6 +10,8 @@ import { useCan } from "@/_hooks/use-permission"
 export default function Nav() {
     const pathname = usePathname()
     const canSeePurchases = useCan("purchases.read")
+    const canSeeSuppliers = useCan("suppliers.read")
+    const canSeeTax = useCan("sales.report")
     const [openMenus, setOpenMenus] = useState<{ [key: string]: boolean }>({})
 
     useEffect(() => {
@@ -112,7 +114,7 @@ export default function Nav() {
                         </>
                     )
                 },
-                { 
+                ...(canSeeSuppliers ? [{ 
                     name: "Fornecedores", 
                     href: "/dashboard/register/suppliers",
                     icon: (
@@ -123,7 +125,7 @@ export default function Nav() {
                             <path d="M21 12.43a1.93 1.93 0 0 0 0-3.36L8.83 2.2a1.64 1.64 0 0 0-1.63 0L3 4.57a1.93 1.93 0 0 0 0 3.36l12.18 6.86a1.636 1.636 0 0 0 1.63 0z" />
                         </>
                     )
-                },
+                }] : []),
                 { 
                     name: "Colaboradores", 
                     href: "/dashboard/register/employees",
@@ -137,7 +139,7 @@ export default function Nav() {
                 },
             ]
         },
-        { 
+        ...(canSeeTax ? [{ 
             name: "Fiscal",
             href: "/dashboard/tax",
             icon: (
@@ -149,7 +151,7 @@ export default function Nav() {
                     <path d="M16 18v-3" />
                 </>
             )
-        },
+        }] : []),
         { 
             name: "Configurações",
             href: "/dashboard/settings",

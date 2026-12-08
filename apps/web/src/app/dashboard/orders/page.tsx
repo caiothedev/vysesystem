@@ -7,7 +7,6 @@ import {
     PaginationState,
     SortingState,
     VisibilityState,
-    flexRender,
     getCoreRowModel,
     useReactTable,
 } from "@tanstack/react-table"
@@ -15,6 +14,7 @@ import { Sale, SaleStatus } from "@vysesystem/types"
 import { useSales, useSalesStats } from "@/_hooks/use-sales"
 import { useDebouncedValue } from "@/_hooks/use-debounced-value"
 import { SearchInput } from "@/_components/RegisterUi/SearchInput"
+import DataTable from "@/_components/RegisterUi/DataTable"
 import PaginationBar from "@/_components/RegisterUi/PaginationBar"
 import ModalSaleDetails, { saleStatusColors, saleStatusLabels } from "@/_components/OrdersUi/ModalSaleDetails"
 import ModalSaleReturn from "@/_components/OrdersUi/ModalSaleReturn"
@@ -167,7 +167,7 @@ export default function Orders() {
     return (
         <div className="w-full h-full flex flex-col space-y-[15px] p-[18px]">
             {/* Estatísticas */}
-            <div className="grid grid-cols-4 gap-4">
+            <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
                 <div className="bg-[var(--foreground)] p-4 rounded-[15px]">
                     <h3 className="text-[var(--sub-text)] text-sm">Total de Pedidos</h3>
                     <p className="text-2xl font-semibold">{stats?.count ?? 0}</p>
@@ -182,12 +182,12 @@ export default function Orders() {
                 </div>
                 <div className="bg-[var(--foreground)] p-4 rounded-[15px]">
                     <h3 className="text-[var(--sub-text)] text-sm">Total em Vendas</h3>
-                    <p className="text-2xl font-semibold">{formatCurrency(totalSales)}</p>
+                    <p className="text-2xl font-semibold truncate">{formatCurrency(totalSales)}</p>
                 </div>
             </div>
             {/* Filtros */}
             <div className="flex flex-row items-center justify-between">
-                <div className="flex flex-row items-center gap-[15px]">
+                <div className="flex flex-row flex-wrap items-center gap-[15px]">
                     <SearchInput
                         placeholder="Pesquisar pedidos..."
                         title="Busca por cliente, vendedor ou número do pedido"
@@ -203,77 +203,23 @@ export default function Orders() {
                             setSorting([])
                             resetPage()
                         }}
-                        className="px-[15px] py-[5px] border-2 border-[var(--foreground)] rounded-[15px] hover:border-[var(--middleground)] transition-normal cursor-pointer"
+                        className="px-[15px] py-[5px] border-2 border-[var(--foreground)] rounded-[15px] hover:border-[var(--middleground)] transition-normal cursor-pointer whitespace-nowrap"
                     >
                         Limpar Filtros
                     </button>
                 </div>
             </div>
             {/* Tabela */}
-            <div className="relative w-full overflow-x-auto">
-                <table className="w-full">
-                    <thead>
-                        {table.getHeaderGroups().map(headerGroup => (
-                            <tr key={headerGroup.id}>
-                                {headerGroup.headers.map(header => (
-                                    <th key={header.id} className="p-2 text-left">
-                                        {header.isPlaceholder ? null : (
-                                            <button
-                                                onClick={header.column.getToggleSortingHandler()}
-                                                className="flex items-center gap-2 w-full justify-start"
-                                            >
-                                                {flexRender(header.column.columnDef.header, header.getContext())}
-                                                {{
-                                                    asc: "↑",
-                                                    desc: "↓",
-                                                }[header.column.getIsSorted() as string] ?? null}
-                                            </button>
-                                        )}
-                                    </th>
-                                ))}
-                            </tr>
-                        ))}
-                    </thead>
-                    <tbody>
-                        {table.getRowModel().rows.length === 0 ? (
-                            <tr>
-                                <td colSpan={columns.length} className="text-center py-4 text-[var(--sub-text)]">
-                                    {isLoading
-                                        ? "Carregando pedidos"
-                                        : error
-                                            ? `Não foi possível carregar os pedidos: ${error.message}`
-                                            : "Não há pedidos registrados."}
-                                </td>
-                            </tr>
-                        ) : (
-                            table.getRowModel().rows.map(row => (
-                                <tr
-                                    key={row.id}
-                                    tabIndex={0}
-                                    aria-label={`Ver detalhes da venda #${row.original.number ?? ""}`}
-                                    onClick={() => setSelected(row.original)}
-                                    onKeyDown={(e) => {
-                                        if (e.key === "Enter" || e.key === " ") {
-                                            e.preventDefault()
-                                            setSelected(row.original)
-                                        }
-                                    }}
-                                    className="hover:bg-[var(--foreground)] focus-visible:bg-[var(--foreground)] outline-none transition-normal cursor-pointer"
-                                >
-                                    {row.getVisibleCells().map(cell => (
-                                        <td
-                                            key={cell.id}
-                                            className="p-2 border-t-2 border-[var(--foreground)]"
-                                        >
-                                            {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                                        </td>
-                                    ))}
-                                </tr>
-                            ))
-                        )}
-                    </tbody>
-                </table>
-            </div>
+            <DataTable
+                table={table}
+                onRowClick={setSelected}
+                rowLabel={(sale) => `Ver detalhes da venda #${sale.number ?? ""}`}
+                emptyMessage={isLoading
+                    ? "Carregando pedidos"
+                    : error
+                        ? `Não foi possível carregar os pedidos: ${error.message}`
+                        : "Não há pedidos registrados."}
+            />
             {/* Paginação */}
             <PaginationBar
                 page={pagination.pageIndex + 1}

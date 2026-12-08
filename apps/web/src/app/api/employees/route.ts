@@ -8,14 +8,22 @@ import { contains, paginated, parseListQuery } from "@/_lib/pagination"
 import type { Prisma } from "@/generated/prisma/client"
 
 const SORT_FIELDS = ["name", "email", "role", "salary", "hireDate", "workShift"] as const
+const WORK_SHIFTS = ["morning", "afternoon", "night", "full"] as const
+type WorkShiftFilter = typeof WORK_SHIFTS[number]
 
 export async function GET(req: Request) {
     try {
         const { companyId, role } = await requireAccess("employees.read")
-        const query = parseListQuery(req, { fields: SORT_FIELDS, default: "name" })
+        const showSalary = can(role, "employees.salary")
+        const fields = showSalary ? SORT_FIELDS : SORT_FIELDS.filter(field => field !== "salary")
+        const query = parseListQuery(req, { fields, default: "name" })
+        // Turno desconhecido é ignorado, como os outros parâmetros inválidos da listagem
+        const shiftParam = new URL(req.url).searchParams.get("workShift")
+        const workShift = WORK_SHIFTS.find(shift => shift === shiftParam) as WorkShiftFilter | undefined
 
         const where: Prisma.EmployeeWhereInput = {
             companyId,
+            ...(workShift ? { workShift } : {}),
             ...(query.q ? {
                 OR: [
                     { name: contains(query.q) },
@@ -35,8 +43,6 @@ export async function GET(req: Request) {
             }),
             db.employee.count({ where }),
         ])
-        // Sem employees.salary (ex.: caixa), o salário não sai da API
-        const showSalary = can(role, "employees.salary")
         return NextResponse.json(paginated(employees.map(employee => toEmployee(employee, { showSalary })), total, query))
     } catch (error) {
         return handleError(error)

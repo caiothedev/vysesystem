@@ -107,7 +107,7 @@ export default function LandingPage() {
                             O sistema ERP e CRM que conecta todas as áreas da sua empresa de ponta a ponta. Gratuito e open source!
                         </h3>
                     </div>
-                    <div className="flex flex-row gap-4">
+                    <div className="flex flex-row gap-4 max-[1024px]:gap-3">
                         <IntegrateButton />
                         <WhyButton />
                     </div>

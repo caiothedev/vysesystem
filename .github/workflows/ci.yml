@@ -41,6 +41,13 @@ jobs:
       - run: npm run test
       - name: Aplica as migrações no banco de teste
         run: npm run db:deploy --workspace=vysesystem-web
+      - name: Confere se as migrações cobrem o schema
+        working-directory: apps/web
+        run: |
+          if ! npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code > /dev/null; then
+            echo "::error::schema.prisma tem mudanças sem migração. Rode: npm run db:migrate --workspace=vysesystem-web -- --name <descricao>"
+            exit 1
+          fi
       - run: npm run test:integration
       - run: npm run build
         env:

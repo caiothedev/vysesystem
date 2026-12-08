@@ -26,7 +26,7 @@ export default function Modal({ open, title, onClose, locked = false, className,
 
     return (
         <div
-            className={`fixed modal-overlay flex items-center justify-center transition-fast ${open ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"}`}
+            className={`fixed modal-overlay flex items-center justify-center p-3 transition-fast ${open ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"}`}
             onClick={locked ? undefined : onClose}
             aria-hidden={!open}
         >
