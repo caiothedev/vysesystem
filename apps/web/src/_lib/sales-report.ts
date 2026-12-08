@@ -18,17 +18,22 @@ function completedSince(companyId: string, start?: Date): Prisma.SaleWhereInput 
     return { companyId, status: "COMPLETED", ...(start ? { createdAt: { gte: start } } : {}) }
 }
 
+// Receita líquida: o total das vendas menos o já reembolsado em devoluções
+const net = (sum: { total: Prisma.Decimal | null, refundedTotal: Prisma.Decimal | null }) =>
+    toCents(Number(sum.total ?? 0) - Number(sum.refundedTotal ?? 0))
+
 async function summarize(where: Prisma.SaleWhereInput): Promise<PeriodSummary> {
-    const result = await getDb().sale.aggregate({ where, _sum: { total: true }, _count: true })
-    return { revenue: Number(result._sum.total ?? 0), count: result._count }
+    const result = await getDb().sale.aggregate({ where, _sum: { total: true, refundedTotal: true }, _count: true })
+    return { revenue: net(result._sum), count: result._count }
 }
 
-// Relatório das vendas concluídas, todo calculado no banco (só os agregados trafegam)
+// Relatório das vendas concluídas, todo calculado no banco (só os agregados trafegam). Os valores são líquidos
+// das devoluções; as formas de pagamento somam o valor aplicado de cada forma (vendas divididas entram em todas)
 export async function getSalesReport(companyId: string, bounds: ReportBoundaries): Promise<SalesReport> {
     const db = getDb()
     const period = completedSince(companyId, bounds.periodStart)
 
-    const [today, week, month, periodSummary, employees, customers, products, payments] = await Promise.all([
+    const [today, week, month, periodSummary, employees, customers, products, payments, refunds] = await Promise.all([
         summarize(completedSince(companyId, bounds.todayStart)),
         summarize(completedSince(companyId, bounds.weekStart)),
         summarize(completedSince(companyId, bounds.monthStart)),
@@ -37,7 +42,7 @@ export async function getSalesReport(companyId: string, bounds: ReportBoundaries
         db.sale.groupBy({
             by: ["cashierId", "cashierName"],
             where: { ...period, OR: [{ cashierId: { not: null } }, { cashierName: { not: null } }] },
-            _sum: { total: true },
+            _sum: { total: true, refundedTotal: true },
             _count: { _all: true },
             orderBy: { _sum: { total: "desc" } },
             take: RANKING_SIZE,
@@ -45,7 +50,7 @@ export async function getSalesReport(companyId: string, bounds: ReportBoundaries
         db.sale.groupBy({
             by: ["customerId"],
             where: { ...period, customerId: { not: null } },
-            _sum: { total: true },
+            _sum: { total: true, refundedTotal: true },
             _count: { _all: true },
             orderBy: { _sum: { total: "desc" } },
             take: RANKING_SIZE,
@@ -53,16 +58,20 @@ export async function getSalesReport(companyId: string, bounds: ReportBoundaries
         db.saleItem.groupBy({
             by: ["productId", "productName"],
             where: { sale: period },
-            _sum: { total: true, quantity: true },
+            _sum: { total: true, quantity: true, returnedTotal: true, returnedQuantity: true },
             orderBy: { _sum: { total: "desc" } },
             take: RANKING_SIZE,
         }),
-        db.sale.groupBy({
-            by: ["paymentMethod"],
-            where: period,
-            _sum: { total: true },
+        db.salePayment.groupBy({
+            by: ["method"],
+            where: { sale: period },
+            _sum: { amount: true },
             _count: { _all: true },
-            orderBy: { _sum: { total: "desc" } },
+        }),
+        db.saleReturn.groupBy({
+            by: ["refundMethod"],
+            where: { sale: period },
+            _sum: { amount: true },
         }),
     ])
 
@@ -75,21 +84,21 @@ export async function getSalesReport(companyId: string, bounds: ReportBoundaries
         id: row.cashierId ?? `name:${row.cashierName}`,
         name: row.cashierName || `Colaborador #${row.cashierId}`,
         count: row._count._all,
-        value: Number(row._sum.total ?? 0),
+        value: net(row._sum),
     }))
 
     const topCustomers: RankingEntry[] = customers.map(row => ({
         id: row.customerId!,
         name: nameById.get(row.customerId!) ?? `Cliente #${row.customerId}`,
         count: row._count._all,
-        value: Number(row._sum.total ?? 0),
+        value: net(row._sum),
     }))
 
     const topProducts: RankingEntry[] = products.map(row => ({
         id: row.productId ?? `name:${row.productName}`,
         name: row.productName,
-        count: row._sum.quantity ?? 0,
-        value: Number(row._sum.total ?? 0),
+        count: (row._sum.quantity ?? 0) - (row._sum.returnedQuantity ?? 0),
+        value: toCents(Number(row._sum.total ?? 0) - Number(row._sum.returnedTotal ?? 0)),
     }))
 
     return {
@@ -98,11 +107,16 @@ export async function getSalesReport(companyId: string, bounds: ReportBoundaries
         topEmployees,
         topProducts,
         topCustomers,
-        paymentMethods: payments.map(row => ({
-            method: row.paymentMethod as PaymentMethod,
-            revenue: Number(row._sum.total ?? 0),
-            count: row._count._all,
-        })),
+        paymentMethods: payments
+            .map(row => {
+                const refunded = Number(refunds.find(refund => refund.refundMethod === row.method)?._sum.amount ?? 0)
+                return {
+                    method: row.method as PaymentMethod,
+                    revenue: toCents(Number(row._sum.amount ?? 0) - refunded),
+                    count: row._count._all,
+                }
+            })
+            .sort((a, b) => b.revenue - a.revenue),
     }
 }
 
@@ -111,7 +125,7 @@ export async function getSalesStats(companyId: string, where: Prisma.SaleWhereIn
     const rows = await getDb().sale.groupBy({
         by: ["status"],
         where: { ...where, companyId },
-        _sum: { total: true },
+        _sum: { total: true, refundedTotal: true },
         _count: { _all: true },
     })
 
@@ -121,7 +135,7 @@ export async function getSalesStats(companyId: string, where: Prisma.SaleWhereIn
         CANCELLED: { revenue: 0, count: 0 },
     }
     for (const row of rows) {
-        byStatus[row.status] = { revenue: Number(row._sum.total ?? 0), count: row._count._all }
+        byStatus[row.status] = { revenue: net(row._sum), count: row._count._all }
     }
 
     return { count: rows.reduce((sum, row) => sum + row._count._all, 0), byStatus }

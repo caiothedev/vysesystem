@@ -5,6 +5,10 @@ export type Sale = {
     discount?: number
     total: number
     paymentMethod: PaymentMethod
+    payments: SalePayment[]
+    change: number
+    refundedTotal: number
+    returns: SaleReturn[]
     cashierId: string
     cashierName?: string
     customerId?: string
@@ -16,11 +20,37 @@ export type Sale = {
 }
 
 export type SaleItem = {
+    id?: string
     productId: string
     productName: string
     quantity: number
     unitPrice: number
     total: number
+    returnedQuantity?: number
+}
+
+export type SalePayment = {
+    method: PaymentMethod
+    amount: number
+}
+
+export type SaleReturnItem = {
+    saleItemId?: string
+    productName: string
+    quantity: number
+    unitPrice: number
+    total: number
+}
+
+export type SaleReturn = {
+    id: string
+    amount: number
+    refundMethod: PaymentMethod
+    reason: string
+    userName: string
+    cashRegisterId?: string
+    createdAt: string
+    items: SaleReturnItem[]
 }
 
 export type SaleStatus = 

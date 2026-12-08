@@ -17,6 +17,9 @@ export type CashRegisterSummary = {
     salesCount: number
     salesTotal: number
     salesByPaymentMethod: Partial<Record<PaymentMethod, number>>
+    refundsCount: number
+    refundsTotal: number
+    refundsByPaymentMethod: Partial<Record<PaymentMethod, number>>
     deposits: number
     withdrawals: number
     expectedCash: number

@@ -1,6 +1,7 @@
 export type StockMovementType =
     | "SALE"
     | "SALE_CANCELLATION"
+    | "SALE_RETURN"
     | "PURCHASE"
     | "PURCHASE_CANCELLATION"
     | "ADJUSTMENT"

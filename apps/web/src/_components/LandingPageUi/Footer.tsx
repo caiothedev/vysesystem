@@ -2,6 +2,7 @@
 
 import Link from "next/link"
 import GithubStarsButton from "../GithubStarsButton"
+import LanguageToggle from "../LanguageToggle"
 
 export default function Footer() {
     const currentYear = new Date().getFullYear()
@@ -37,7 +38,10 @@ export default function Footer() {
             </div>
             <div className="flex flex-row flex-wrap items-center justify-between gap-4">
                 <span>Copyright © {currentYear} Vysesystem - Desenvolvido por Caiothedev</span>
-                <GithubStarsButton />
+                <div className="flex flex-row items-center gap-4">
+                    <GithubStarsButton />
+                    <LanguageToggle />
+                </div>
             </div>
         </footer>
     )

@@ -1,0 +1,9 @@
+# Política de divulgação de vulnerabilidades do Vysesystem (RFC 9116).
+# Não divulgue publicamente antes de podermos analisar e corrigir.
+# Detalhes da política: https://vysesystem.com/support/security
+
+Contact: mailto:security@vysesystem.com
+Expires: 2028-09-07T00:00:00.000Z
+Preferred-Languages: pt-BR, en-US, es-ES
+Canonical: https://vysesystem.com/.well-known/security.txt
+Policy: https://vysesystem.com/support/security

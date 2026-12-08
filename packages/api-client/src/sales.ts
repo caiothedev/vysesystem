@@ -1,5 +1,5 @@
 import { ListParams, Paginated, Sale, SalesReport, SalesStats, SaleStatus } from "@vysesystem/types"
-import type { CreateSaleInput } from "@vysesystem/schemas"
+import type { CreateSaleInput, CreateSaleReturnInput } from "@vysesystem/schemas"
 import { request } from "./http"
 import { mapPage, toQuery } from "./query"
 
@@ -48,5 +48,12 @@ export async function updateSaleStatus(id: string, status: SaleStatus) {
     return reviveSale(await request<Sale>(`/api/sales/${id}`, {
         method: "PATCH",
         body: JSON.stringify({ status }),
+    }))
+}
+
+export async function createSaleReturn(id: string, data: CreateSaleReturnInput) {
+    return reviveSale(await request<Sale>(`/api/sales/${id}/returns`, {
+        method: "POST",
+        body: JSON.stringify(data),
     }))
 }

@@ -1,5 +1,5 @@
-import { Company, Member, MemberRole } from "@vysesystem/types"
-import type { AddMemberInput, CompanyInput } from "@vysesystem/schemas"
+import { Company, Member, MemberRole, PublicUser } from "@vysesystem/types"
+import type { AddMemberInput, CompanyInput, CreateCompanyInput } from "@vysesystem/schemas"
 import { request } from "./http"
 
 export function updateActiveCompany(data: Partial<CompanyInput>) {
@@ -13,7 +13,6 @@ export function getMembers() {
     return request<Member[]>("/api/company/members")
 }
 
-// Adiciona à empresa ativa um usuário que já tem conta
 export function addMember(data: AddMemberInput) {
     return request<Member>("/api/company/members", {
         method: "POST",
@@ -30,4 +29,18 @@ export function updateMemberRole(userId: string, role: MemberRole) {
 
 export function removeMember(userId: string) {
     return request<null>(`/api/company/members/${userId}`, { method: "DELETE" })
+}
+
+export function createCompany(data: CreateCompanyInput) {
+    return request<PublicUser>("/api/companies", {
+        method: "POST",
+        body: JSON.stringify(data),
+    })
+}
+
+export function switchCompany(companyId: string) {
+    return request<PublicUser>("/api/me/active-company", {
+        method: "PUT",
+        body: JSON.stringify({ companyId }),
+    })
 }

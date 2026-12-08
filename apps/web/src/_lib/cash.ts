@@ -43,12 +43,20 @@ export async function findVisibleRegister(db: Db, ctx: AccessContext, id: string
 }
 
 // Totais calculados no banco. Só vendas concluídas contam; uma venda cancelada com o caixa aberto
-// sai da conta (o dinheiro foi devolvido ao cliente). Consultas em sequência: dentro de transação há uma só conexão
+// sai da conta (o dinheiro foi devolvido ao cliente). Vendas divididas entram em cada forma pelo valor aplicado
+// (dinheiro já sem o troco). Reembolsos de devoluções feitas neste caixa saem do total, e os em dinheiro, do esperado.
+// Consultas em sequência: dentro de transação há uma só conexão
 export async function getCashSummary(db: Db, register: Prisma.CashRegisterModel): Promise<CashRegisterSummary> {
-    const byPayment = await db.sale.groupBy({
-        by: ["paymentMethod"],
-        where: { cashRegisterId: register.id, status: "COMPLETED" },
-        _sum: { total: true },
+    const byPayment = await db.salePayment.groupBy({
+        by: ["method"],
+        where: { sale: { cashRegisterId: register.id, status: "COMPLETED" } },
+        _sum: { amount: true },
+    })
+    const salesCount = await db.sale.count({ where: { cashRegisterId: register.id, status: "COMPLETED" } })
+    const byRefund = await db.saleReturn.groupBy({
+        by: ["refundMethod"],
+        where: { cashRegisterId: register.id },
+        _sum: { amount: true },
         _count: { _all: true },
     })
     const byMovement = await db.cashMovement.groupBy({
@@ -59,25 +67,37 @@ export async function getCashSummary(db: Db, register: Prisma.CashRegisterModel)
 
     const salesByPaymentMethod: Partial<Record<PaymentMethod, number>> = {}
     let salesTotal = 0
-    let salesCount = 0
     for (const row of byPayment) {
-        const total = Number(row._sum.total ?? 0)
-        salesByPaymentMethod[row.paymentMethod] = total
+        const total = Number(row._sum.amount ?? 0)
+        salesByPaymentMethod[row.method] = total
         salesTotal += total
-        salesCount += row._count._all
+    }
+
+    const refundsByPaymentMethod: Partial<Record<PaymentMethod, number>> = {}
+    let refundsTotal = 0
+    let refundsCount = 0
+    for (const row of byRefund) {
+        const total = Number(row._sum.amount ?? 0)
+        refundsByPaymentMethod[row.refundMethod] = total
+        refundsTotal += total
+        refundsCount += row._count._all
     }
 
     const sumOf = (type: "DEPOSIT" | "WITHDRAWAL") => Number(byMovement.find(row => row.type === type)?._sum.amount ?? 0)
     const deposits = sumOf("DEPOSIT")
     const withdrawals = sumOf("WITHDRAWAL")
+    const moneyIn = (salesByPaymentMethod.MONEY ?? 0) - (refundsByPaymentMethod.MONEY ?? 0)
 
     return {
         salesCount,
         salesTotal: toCents(salesTotal),
         salesByPaymentMethod,
+        refundsCount,
+        refundsTotal: toCents(refundsTotal),
+        refundsByPaymentMethod,
         deposits,
         withdrawals,
-        expectedCash: toCents(Number(register.openingAmount) + deposits - withdrawals + (salesByPaymentMethod.MONEY ?? 0)),
+        expectedCash: toCents(Number(register.openingAmount) + deposits - withdrawals + moneyIn),
     }
 }
 

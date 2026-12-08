@@ -68,7 +68,9 @@ export function toSupplier(supplier: Prisma.SupplierModel): Supplier {
 }
 
 export const saleInclude = {
-    items: true,
+    items: { orderBy: { id: "asc" } },
+    payments: { orderBy: { amount: "desc" } },
+    returns: { include: { items: true }, orderBy: { createdAt: "asc" } },
     cashier: { select: { name: true } },
     customer: { select: { name: true } },
 } satisfies Prisma.SaleInclude
@@ -83,6 +85,25 @@ export function toSale(sale: SaleWithRelations): Sale {
         discount: Number(sale.discount),
         total: Number(sale.total),
         paymentMethod: sale.paymentMethod,
+        payments: sale.payments.map(payment => ({ method: payment.method, amount: Number(payment.amount) })),
+        change: Number(sale.change),
+        refundedTotal: Number(sale.refundedTotal),
+        returns: sale.returns.map(saleReturn => ({
+            id: saleReturn.id,
+            amount: Number(saleReturn.amount),
+            refundMethod: saleReturn.refundMethod,
+            reason: saleReturn.reason,
+            userName: saleReturn.userName,
+            cashRegisterId: saleReturn.cashRegisterId ?? undefined,
+            createdAt: saleReturn.createdAt.toISOString(),
+            items: saleReturn.items.map(item => ({
+                saleItemId: item.saleItemId ?? undefined,
+                productName: item.productName,
+                quantity: item.quantity,
+                unitPrice: Number(item.unitPrice),
+                total: Number(item.total),
+            })),
+        })),
         status: sale.status,
         cashierId: sale.cashierId ?? "",
         cashierName: sale.cashierName ?? sale.cashier?.name ?? undefined,
@@ -91,11 +112,13 @@ export function toSale(sale: SaleWithRelations): Sale {
         cashRegisterId: sale.cashRegisterId ?? undefined,
         createdAt: sale.createdAt,
         items: sale.items.map(item => ({
+            id: item.id,
             productId: item.productId ?? "",
             productName: item.productName,
             quantity: item.quantity,
             unitPrice: Number(item.unitPrice),
             total: Number(item.total),
+            returnedQuantity: item.returnedQuantity,
         })),
     }
 }

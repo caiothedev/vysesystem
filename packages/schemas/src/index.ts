@@ -1,13 +1,12 @@
 import { z } from "zod"
+import { toCents } from "./money"
+import { PAYMENT_METHODS } from "./money"
 
 // Schemas de validação do corpo das rotas de API, compartilhados entre o web (servidor e formulários) e o desktop
 
 export const PASSWORD_MIN_LENGTH = 8
 
-// Arredonda para centavos (2 casas), evitando sobras de ponto flutuante como 0.30000000000000004
-export function toCents(value: number) {
-    return Math.round(value * 100) / 100
-}
+export { toCents }
 
 // Nome de usuário normalizado: "Caio" e "caio" são a mesma conta
 const username = (message: string) => z.string().trim().toLowerCase().min(1, message)
@@ -61,6 +60,12 @@ export const companySchema = z.object({
     status: z.enum(["open", "closed"]).optional(),
 })
 
+export const createCompanySchema = companySchema.pick({ name: true, cnpj: true })
+
+export const switchCompanySchema = z.object({
+    companyId: z.string().min(1, "Selecione a empresa"),
+})
+
 // Mesmo padrão: sem defaults, para o PATCH com .partial() só alterar o que foi enviado
 export const productSchema = z.object({
     // Opcional na criação: sem código, a API usa o próximo número livre da empresa
@@ -94,16 +99,38 @@ export const supplierSchema = z.object({
     phone: optionalText,
 })
 
+export { PAYMENT_METHODS, type PaymentMethodValue } from "./money"
+
+export const paymentMethodSchema = z.enum(PAYMENT_METHODS, "Forma de pagamento inválida")
+
+// Valor entregue em cada forma. Em dinheiro pode passar do total (a diferença vira troco)
+export const salePaymentSchema = z.object({
+    method: paymentMethodSchema,
+    amount: z.number("Valor inválido").positive("Valor do pagamento deve ser maior que zero").transform(toCents),
+})
+
+// Com payments, a venda pode ser paga em várias formas; só com paymentMethod, o total inteiro vai nela
 export const createSaleSchema = z.object({
     items: z.array(z.object({
         productId: z.string().min(1),
         quantity: z.number().int().positive("Quantidade deve ser maior que zero"),
     })).min(1, "A venda precisa de pelo menos um item"),
     discount: z.number().min(0, "Desconto não pode ser negativo").default(0),
-    paymentMethod: z.enum(["MONEY", "PIX", "CREDIT_CARD", "DEBIT_CARD", "DIGITAL_WALLETS"]),
+    paymentMethod: paymentMethodSchema.optional(),
+    payments: z.array(salePaymentSchema).min(1, "Informe pelo menos uma forma de pagamento").max(10, "Formas de pagamento demais").optional(),
     status: z.enum(["PENDING", "COMPLETED"]).default("COMPLETED"),
     cashierId: z.string().optional(),
     customerId: z.string().optional(),
+}).refine(data => data.paymentMethod || data.payments, { message: "Informe a forma de pagamento", path: ["payments"] })
+
+// Devolução de itens de uma venda concluída
+export const createSaleReturnSchema = z.object({
+    items: z.array(z.object({
+        saleItemId: z.string().min(1),
+        quantity: z.number().int("Quantidade deve ser um número inteiro").positive("Quantidade deve ser maior que zero"),
+    })).min(1, "Selecione pelo menos um item para devolver"),
+    refundMethod: paymentMethodSchema,
+    reason: z.string().trim().min(1, "Informe o motivo").max(200, "Motivo muito longo"),
 })
 
 export const updateSaleStatusSchema = z.object({
@@ -187,7 +214,10 @@ export const closeCashRegisterSchema = z.object({
 
 export type ClientInput = z.input<typeof clientSchema>
 export type CompanyInput = z.input<typeof companySchema>
+export type CreateCompanyInput = z.input<typeof createCompanySchema>
 export type CreateSaleInput = z.input<typeof createSaleSchema>
+export type SalePaymentInput = z.input<typeof salePaymentSchema>
+export type CreateSaleReturnInput = z.input<typeof createSaleReturnSchema>
 export type ProductInput = z.input<typeof productSchema>
 export type EmployeeInput = z.input<typeof employeeSchema>
 export type SupplierInput = z.input<typeof supplierSchema>
@@ -199,3 +229,5 @@ export type CreatePurchaseInput = z.input<typeof createPurchaseSchema>
 export type OpenCashRegisterInput = z.input<typeof openCashRegisterSchema>
 export type CashMovementInput = z.input<typeof cashMovementSchema>
 export type CloseCashRegisterInput = z.input<typeof closeCashRegisterSchema>
+
+export * from "./payments"

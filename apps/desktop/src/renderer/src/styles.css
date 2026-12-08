@@ -10,6 +10,11 @@
     --text: white;
     --text-head: #D6B6FF;
     --sub-text: #AAA;
+    --floating-background: #171717;
+    --floating-hover: #292929;
+    --drawer-background: #101010;
+    --icon-button: #3A3A3A;
+    --icon-button-hover: #444444;
 }
 
 @theme inline {
@@ -48,4 +53,26 @@ input, select, textarea {
 
 ::-webkit-scrollbar-thumb {
     background: var(--middleground);
+}
+
+@media screen {
+    .print-only {
+        display: none;
+    }
+}
+
+@media print {
+    @page {
+        size: 80mm auto;
+        margin: 0;
+    }
+
+    html, body {
+        height: auto;
+        background: white;
+    }
+
+    #root {
+        display: none;
+    }
 }

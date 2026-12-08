@@ -81,6 +81,9 @@ export default function ModalCloseCash({ open, register, onClose }: Props) {
                 <Row label={`Vendas em dinheiro`} value={`+ ${formatCurrency(summary.salesByPaymentMethod.MONEY ?? 0)}`} />
                 <Row label="Suprimentos" value={`+ ${formatCurrency(summary.deposits)}`} />
                 <Row label="Sangrias" value={`- ${formatCurrency(summary.withdrawals)}`} />
+                {(summary.refundsByPaymentMethod?.MONEY ?? 0) > 0 && (
+                    <Row label="Reembolsos em dinheiro" value={`- ${formatCurrency(summary.refundsByPaymentMethod.MONEY ?? 0)}`} />
+                )}
                 <Row label="Esperado em dinheiro" value={formatCurrency(summary.expectedCash)} strong />
             </div>
             <div className="flex flex-col gap-1 text-[14px]">
@@ -88,6 +91,9 @@ export default function ModalCloseCash({ open, register, onClose }: Props) {
                 {otherMethods.map(method => (
                     <Row key={method.value} label={paymentMethodLabel(method.value)} value={formatCurrency(summary.salesByPaymentMethod[method.value] ?? 0)} />
                 ))}
+                {summary.refundsCount > 0 && (
+                    <span className="text-[var(--sub-text)]">{summary.refundsCount} devolução(ões) · {formatCurrency(summary.refundsTotal)} reembolsados</span>
+                )}
             </div>
             {result ? (
                 <>

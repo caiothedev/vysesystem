@@ -93,7 +93,7 @@ Cada membro de uma empresa tem um papel, conferido em todas as rotas da API (a t
 | Papel | Pode |
 | --- | --- |
 | `OWNER` (proprietário) | Tudo, inclusive editar a empresa e gerenciar os membros (`/api/company/members`) |
-| `MANAGER` (gerente) | Produtos, estoque, entradas de mercadoria, fornecedores, colaboradores (com salário), cancelar vendas, relatórios, auditoria e os caixas de todos |
+| `MANAGER` (gerente) | Produtos, estoque, entradas de mercadoria, fornecedores, colaboradores (com salário), cancelar vendas, devolver itens, relatórios, auditoria e os caixas de todos |
 | `CASHIER` (caixa) | Vender, concluir vendas pendentes, cadastrar e editar clientes, ver produtos e colaboradores (sem salário) e operar o próprio caixa |
 
 Bancos que existiam antes dos papéis: na migração, todos os membros viram `OWNER` (antes todos podiam tudo). A migração `20261207000000_roles_stock_cash` também renumera as vendas por empresa, em ordem cronológica.
@@ -128,9 +128,18 @@ Execute na raiz do repositório:
 | `npm run typecheck` | Checagem de tipos de todos os workspaces |
 | `npm run test` | Testes unitários (Vitest, sem banco) |
 | `npm run test:integration` | Testes de integração das rotas de API contra o Postgres de `DATABASE_URL` |
+| `npm run test:e2e` | Testes de ponta a ponta (Playwright): login, caixa, venda com pagamento dividido, devolução, cupom e troca de empresa |
 | `npm run check` | Lint + typecheck + testes unitários |
 
 Os testes de integração apagam todas as tabelas a cada teste, por isso só rodam se o nome do banco terminar em `_test` (ex.: `DATABASE_URL=postgresql://postgres:postgres@localhost:5432/vysesystem_test`). Aplique as migrações nele antes com `npm run db:deploy --workspace=vysesystem-web`.
+
+Os testes E2E sobem o app na porta 3100 (`next dev` localmente, `next start` no CI, que por isso roda `npm run build` antes) e recriam os dados de demonstração a cada execução, por isso só rodam se o nome do banco terminar em `_e2e`:
+
+```bash
+DATABASE_URL=postgresql://postgres:postgres@localhost:5432/vysesystem_e2e npm run db:deploy --workspace=vysesystem-web
+npx playwright install chromium   # uma vez, dentro de apps/web
+DATABASE_URL=postgresql://postgres:postgres@localhost:5432/vysesystem_e2e npm run test:e2e
+```
 
 Scripts do banco (rode com `--workspace=vysesystem-web`):
 

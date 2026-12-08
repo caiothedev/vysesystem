@@ -40,6 +40,10 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 
             if (!canChangeSaleStatus(current.status, status)) throw new HttpError("Não é possível alterar o status desta venda", 409)
 
+            if (status === "CANCELLED" && Number(current.refundedTotal) > 0) {
+                throw new HttpError("Venda com devolução não pode ser cancelada. Devolva os itens restantes.", 409)
+            }
+
             // O updateMany com o status lido evita aplicar a mesma transição duas vezes com requisições simultâneas
             const { count } = await tx.sale.updateMany({
                 where: { id, status: current.status },

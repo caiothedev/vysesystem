@@ -6,7 +6,7 @@ import { nextNumber } from "@/_lib/counters"
 import { FORBIDDEN, can } from "@/_lib/permissions"
 import { moveStock } from "@/_lib/stock"
 import { saleInclude, toSale } from "@/_lib/serializers"
-import { createSaleSchema } from "@/_lib/schemas"
+import { createSaleSchema, resolvePayments } from "@/_lib/schemas"
 import { toCents } from "@/_lib/format"
 import { contains, paginated, parseListQuery, parseNumericQuery } from "@/_lib/pagination"
 import { saleListFilters } from "@/_lib/sales-query"
@@ -49,7 +49,8 @@ export async function GET(req: Request) {
     }
 }
 
-// Venda concluída baixa o estoque (movimentação SALE) e entra no caixa aberto do operador, se houver
+// Venda concluída baixa o estoque (movimentação SALE) e entra no caixa aberto do operador, se houver.
+// O pagamento pode ser dividido em várias formas; dinheiro acima do total vira troco (regras em resolvePayments)
 export async function POST(req: Request) {
     try {
         const ctx = await requireAccess("sales.create")
@@ -79,6 +80,11 @@ export async function POST(req: Request) {
 
             const subtotal = toCents(items.reduce((sum, item) => sum + item.total, 0))
             if (data.discount > subtotal) throw new HttpError("Desconto maior que o subtotal", 400)
+            const total = toCents(subtotal - data.discount)
+
+            // Sem payments, o total inteiro vai na forma informada
+            const payment = resolvePayments(total, data.payments ?? [{ method: data.paymentMethod!, amount: total }])
+            if (!payment.ok) throw new HttpError(payment.error, 400)
 
             const cashier = data.cashierId
                 ? await tx.employee.findFirst({ where: { id: data.cashierId, companyId } })
@@ -97,8 +103,10 @@ export async function POST(req: Request) {
                     number: await nextNumber(tx, companyId, "saleCounter"),
                     subtotal,
                     discount: data.discount,
-                    total: toCents(subtotal - data.discount),
-                    paymentMethod: data.paymentMethod,
+                    total,
+                    change: payment.change,
+                    paymentMethod: payment.primaryMethod,
+                    payments: { create: payment.payments },
                     status: data.status,
                     cashierId: cashier?.id,
                     cashierName: cashier?.name,

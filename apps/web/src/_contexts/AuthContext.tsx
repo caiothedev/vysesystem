@@ -4,7 +4,8 @@ import { createContext, useContext, useState, useEffect, useCallback, ReactNode 
 import { PublicUser } from "@vysesystem/types"
 import { useRouter } from "next/navigation"
 import { useQueryClient } from "@tanstack/react-query"
-import { request } from "@vysesystem/api-client"
+import { createCompany as createCompanyRequest, request, switchCompany as switchCompanyRequest } from "@vysesystem/api-client"
+import type { CreateCompanyInput } from "@vysesystem/schemas"
 
 export type RegisterData = {
     name: string
@@ -22,6 +23,8 @@ interface AuthContextType {
     logout: (redirectTo?: string) => Promise<void>
     clearSession: () => Promise<void>
     refreshUser: () => Promise<void>
+    switchCompany: (companyId: string) => Promise<void>
+    createCompany: (data: CreateCompanyInput) => Promise<void>
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
@@ -65,8 +68,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // Dados em cache podem ser de outra conta/empresa
         queryClient.clear()
         setUser(sessionUser)
-        router.push(safeRedirect(redirectTo))
-    }, [queryClient, router])
+        window.location.assign(safeRedirect(redirectTo))
+    }, [queryClient])
 
     const login = useCallback(async (username: string, password: string, redirectTo = "/dashboard") => {
         const sessionUser = await request<PublicUser>("/api/auth/login", {
@@ -108,8 +111,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         window.location.assign(redirectTo)
     }, [])
 
+    const enterCompany = useCallback((sessionUser: PublicUser) => {
+        queryClient.clear()
+        setUser(sessionUser)
+        router.push("/dashboard")
+    }, [queryClient, router])
+
+    const switchCompany = useCallback(async (companyId: string) => {
+        enterCompany(await switchCompanyRequest(companyId))
+    }, [enterCompany])
+
+    const createCompany = useCallback(async (data: CreateCompanyInput) => {
+        enterCompany(await createCompanyRequest(data))
+    }, [enterCompany])
+
     return (
-        <AuthContext.Provider value={{ user, isLoading, login, register, logout, clearSession, refreshUser }}>
+        <AuthContext.Provider value={{ user, isLoading, login, register, logout, clearSession, refreshUser, switchCompany, createCompany }}>
             {children}
         </AuthContext.Provider>
     )

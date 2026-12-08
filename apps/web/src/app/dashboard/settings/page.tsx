@@ -2,13 +2,13 @@
 
 import { useState } from "react"
 
-import MyAccountMain from "@/_components/SettingsUi/SettingsOpitions/MyAccountMain"
-import DataAndPrivacyMain from "@/_components/SettingsUi/SettingsOpitions/DataAndPrivacyMain"
-import NotificationsMain from "@/_components/SettingsUi/SettingsOpitions/NotificationsMain"
-import DevicesMain from "@/_components/SettingsUi/SettingsOpitions/DevicesMain"
-import AppearanceMain from "@/_components/SettingsUi/SettingsOpitions/AppearanceMain"
-import LanguageMain from "@/_components/SettingsUi/SettingsOpitions/LanguageMain"
-import ExitMain from "@/_components/SettingsUi/SettingsOpitions/ExitMain"
+import MyAccountMain from "@/_components/SettingsUi/SettingsOptions/MyAccountMain"
+import DataAndPrivacyMain from "@/_components/SettingsUi/SettingsOptions/DataAndPrivacyMain"
+import NotificationsMain from "@/_components/SettingsUi/SettingsOptions/NotificationsMain"
+import DevicesMain from "@/_components/SettingsUi/SettingsOptions/DevicesMain"
+import AppearanceMain from "@/_components/SettingsUi/SettingsOptions/AppearanceMain"
+import LanguageMain from "@/_components/SettingsUi/SettingsOptions/LanguageMain"
+import ExitMain from "@/_components/SettingsUi/SettingsOptions/ExitMain"
 
 import MenuItemButton from "@/_components/SettingsUi/MenuItemButton"
 

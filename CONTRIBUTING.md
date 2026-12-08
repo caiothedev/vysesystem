@@ -151,7 +151,7 @@ chore: atualiza next para 15.3.4
 - Reference the issue (`Closes #12`).
 - Include screenshots for visual changes (desktop and mobile).
 - Keep the PR focused on one subject; smaller PRs get reviewed faster.
-- CI runs `lint`, `typecheck`, the tests (unit and integration, with Postgres) and the `build`: the PR is only merged when everything is green.
+- CI runs `lint`, `typecheck`, the tests (unit, integration and E2E with Playwright, with Postgres) and the `build`: the PR is only merged when everything is green.
 
 ## Security
 

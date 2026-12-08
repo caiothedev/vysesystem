@@ -20,7 +20,7 @@ function getRateLimitType(pathname: string): RateLimitType | null {
 }
 
 function isDashboardRoute(pathname: string): boolean {
-    return pathname === "/dashboard" || pathname.startsWith("/dashboard/")
+    return pathname === "/dashboard" || pathname.startsWith("/dashboard/") || pathname.startsWith("/receipt/")
 }
 
 function isHttps(request: NextRequest): boolean {

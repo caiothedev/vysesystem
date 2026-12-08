@@ -42,15 +42,15 @@ export default function Header() {
                     </button>
                     <div className={`absolute top-full right-0 w-56 z-[110] transition-normal ${isCompanyOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"}`}>
                         <div className="pt-3">
-                            <div className="flex flex-col gap-1 p-2 rounded-2xl bg-[#171717] border-2 border-[var(--middleground)] shadow-xl">
+                            <div className="flex flex-col gap-1 p-2 rounded-2xl bg-[var(--floating-background)] border-2 border-[var(--middleground)] shadow-xl">
                                 <span className="px-3 pt-1 text-start text-[14px] text-[var(--sub-text)]">Empresa</span>
-                                <Link href="/redefine" className="px-3 py-1 rounded-xl hover:bg-[#292929] transition-normal">
+                                <Link href="/redefine" className="px-3 py-1 rounded-xl hover:bg-[var(--floating-hover)] transition-normal">
                                     Manifesto
                                 </Link>
-                                <Link href="/clients" className="px-3 py-1 rounded-xl hover:bg-[#292929] transition-normal">
+                                <Link href="/clients" className="px-3 py-1 rounded-xl hover:bg-[var(--floating-hover)] transition-normal">
                                     Clientes
                                 </Link>
-                                <Link href="/careers" className="px-3 py-1 rounded-xl hover:bg-[#292929] transition-normal">
+                                <Link href="/careers" className="px-3 py-1 rounded-xl hover:bg-[var(--floating-hover)] transition-normal">
                                     Carreiras
                                 </Link>
                             </div>
@@ -62,7 +62,7 @@ export default function Header() {
                 <Link href="/login" className="text-center py-1 px-4 rounded-full transition-normal hover:text-[var(--sub-text)]">Login</Link>
                 <Link href="/register" className="text-center bg-[var(--foreground)] hover:bg-[var(--middleground)] py-1 px-4 rounded-full transition-normal">Cadastre-se</Link>
             </div>
-            <div aria-label="Abrir menu" aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)} className="hidden max-[1152px]:flex rounded-full bg-[#3a3a3a] hover:bg-[#444] p-[7px] transition-normal cursor-pointer">
+            <div aria-label="Abrir menu" aria-haspopup="menu" aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)} className="hidden max-[1152px]:flex rounded-full bg-[#3a3a3a] hover:bg-[#444] p-[7px] transition-normal cursor-pointer">
                 <svg height="28" width="28" viewBox="0 0 24 24" fill="white">
                     <path d="M20 5H4a1 1 0 000 2h16a1 1 0 100-2Zm0 6H4a1 1 0 000 2h16a1 1 0 000-2Zm0 6H4a1 1 0 000 2h16a1 1 0 000-2Z" />
                 </svg>

@@ -265,7 +265,7 @@ export default function Clients() {
                         <tbody>
                             {table.getRowModel().rows.length === 0 ? (
                                 <tr>
-                                    <td colSpan={columns.length} className="text-center py-4 text-muted-foreground">
+                                    <td colSpan={columns.length} className="text-center py-4 text-[var(--sub-text)]">
                                         {isLoading
                                             ? "Carregando clientes"
                                             : error

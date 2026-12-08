@@ -1,16 +1,16 @@
-// Popula o banco com os dados de demonstração de src/_mocks.
+// Popula o banco com os dados de demonstração de prisma/seed.
 // Roda com `npm run db:seed` (e automaticamente após `npm run db:reset`).
 import { loadEnvConfig } from "@next/env"
 import { PrismaPg } from "@prisma/adapter-pg"
 import { PrismaClient } from "../src/generated/prisma/client"
 import { hashPassword } from "../src/_lib/password"
-import { companys } from "../src/_mocks/companys"
-import { users } from "../src/_mocks/user"
-import { clients } from "../src/_mocks/clients"
-import { products } from "../src/_mocks/products"
-import { employees } from "../src/_mocks/employees"
-import { suppliers } from "../src/_mocks/suppliers"
-import { sales } from "../src/_mocks/sales"
+import { companys } from "./seed/companys"
+import { users } from "./seed/user"
+import { clients } from "./seed/clients"
+import { products } from "./seed/products"
+import { employees } from "./seed/employees"
+import { suppliers } from "./seed/suppliers"
+import { sales } from "./seed/sales"
 
 loadEnvConfig(process.cwd())
 
@@ -79,6 +79,7 @@ async function main() {
                 discount: sale.discount ?? 0,
                 total: sale.total,
                 paymentMethod: sale.paymentMethod,
+                payments: { create: { method: sale.paymentMethod, amount: sale.total } },
                 status: sale.status,
                 cashierId: cashier ? ids("employee", cashier.id) : null,
                 cashierName: cashier?.name,

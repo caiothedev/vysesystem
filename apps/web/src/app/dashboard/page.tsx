@@ -1,10 +1,9 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import clsx from "clsx"
 import toast from "react-hot-toast"
-import { Client, Employee, PaymentMethod, Product, Sale, SaleStatus } from "@vysesystem/types"
-import { paymentMethods } from "@/_lib/constants"
+import { Client, Employee, Product, Sale, SaleStatus } from "@vysesystem/types"
+import { paymentMethodLabel } from "@/_lib/constants"
 import { formatCurrency } from "@/_lib/format"
 import { toNumber } from "@/_hooks/use-entity-form"
 import { useEmployees } from "@/_hooks/use-employees"
@@ -14,6 +13,7 @@ import ProductEntry from "@/_components/PosUi/ProductEntry"
 import CartTable, { type CartItem } from "@/_components/PosUi/CartTable"
 import ModalSaleSuccess from "@/_components/PosUi/ModalSaleSuccess"
 import ClientPicker from "@/_components/PosUi/ClientPicker"
+import PaymentEditor, { initialPaymentState, pendingMethod, resolvePaymentState, toTendered, type PaymentState } from "@/_components/PosUi/PaymentEditor"
 import CashRegisterBar from "@/_components/CashUi/CashRegisterBar"
 
 const NO_EMPLOYEES: Employee[] = []
@@ -32,16 +32,15 @@ export default function Dashboard() {
 	const [cart, setCart] = useState<CartItem[]>([])
 	const [customer, setCustomer] = useState<Client | null>(null)
 	const [cashierId, setCashierId] = useState("")
-	const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("MONEY")
+	const [payment, setPayment] = useState<PaymentState>(initialPaymentState)
 	const [discountText, setDiscountText] = useState("")
-	const [receivedText, setReceivedText] = useState("")
-	const [completed, setCompleted] = useState<{ sale: Sale, change: number } | null>(null)
+	const [completed, setCompleted] = useState<Sale | null>(null)
 
 	const subtotal = toCents(cart.reduce((sum, item) => sum + item.product.finalPrice * item.quantity, 0))
 	const discount = toCents(toNumber(discountText) ?? 0)
 	const total = toCents(subtotal - discount)
-	const received = toNumber(receivedText)
-	const change = paymentMethod === "MONEY" && received !== undefined ? toCents(received - total) : 0
+	const resolved = resolvePaymentState(payment, total)
+	const change = resolved.ok ? resolved.change : 0
 	const itemsCount = cart.reduce((sum, item) => sum + item.quantity, 0)
 
 	const discountError = Number.isNaN(discount) || discount < 0
@@ -49,9 +48,6 @@ export default function Dashboard() {
 		: discount > subtotal
 			? "Desconto maior que o subtotal"
 			: null
-	const receivedError = paymentMethod === "MONEY" && received !== undefined && (Number.isNaN(received) || received < total)
-		? "Valor recebido menor que o total"
-		: null
 
 	// Estoque é conferido só para vendas concluídas na API; aqui avisamos antes de lançar
 	// (com o estoque de quando o produto foi buscado; a API confere o valor atual)
@@ -87,26 +83,27 @@ export default function Dashboard() {
 	function clearSale() {
 		setCart([])
 		setCustomer(null)
-		setPaymentMethod("MONEY")
+		setPayment(initialPaymentState)
 		setDiscountText("")
-		setReceivedText("")
 	}
 
-	const canSubmit = cart.length > 0 && !discountError && !receivedError && !createSale.isPending
+	const canSave = cart.length > 0 && !discountError && !createSale.isPending
+	// Concluir exige o pagamento fechando o total; pendente ainda não foi pago
+	const canSubmit = canSave && resolved.ok
 
 	async function submit(status: Exclude<SaleStatus, "CANCELLED">) {
-		if (!canSubmit) return
+		if (status === "COMPLETED" ? !canSubmit : !canSave) return
 
 		try {
 			const sale = await createSale.mutateAsync({
 				items: cart.map(item => ({ productId: item.product.id, quantity: item.quantity })),
 				discount,
-				paymentMethod,
+				...(status === "COMPLETED" ? { payments: toTendered(payment, total) } : { paymentMethod: pendingMethod(payment) }),
 				status,
 				cashierId: cashierId || undefined,
 				customerId: customer?.id,
 			})
-			setCompleted({ sale, change: status === "COMPLETED" ? Math.max(change, 0) : 0 })
+			setCompleted(sale)
 			// O operador continua o mesmo na próxima venda
 			clearSale()
 		} catch {
@@ -169,60 +166,21 @@ export default function Dashboard() {
 								))}
 							</select>
 						</label>
-						<div className="flex flex-col gap-1">
-							<span className="text-[14px] text-[var(--sub-text)]">Forma de pagamento</span>
-							<div role="radiogroup" className="grid grid-cols-2 gap-2">
-								{paymentMethods.map(method => (
-									<button
-										key={method.value}
-										type="button"
-										role="radio"
-										aria-checked={paymentMethod === method.value}
-										onClick={() => setPaymentMethod(method.value)}
-										className={clsx(
-											"px-3 py-2 border-2 rounded-[15px] text-[14px] transition-normal cursor-pointer",
-											paymentMethod === method.value
-												? "bg-[var(--middleground)] border-[var(--middleground)]"
-												: "border-[var(--foreground)] hover:border-[var(--middleground)]",
-										)}
-									>
-										{method.label}
-									</button>
-								))}
-							</div>
-						</div>
-						<div className="grid grid-cols-2 gap-3">
-							<label className="flex flex-col gap-1">
-								<span className="text-[14px] text-[var(--sub-text)]">Desconto (R$)</span>
-								<input
-									type="number"
-									min={0}
-									step="0.01"
-									inputMode="decimal"
-									placeholder="0,00"
-									value={discountText}
-									onChange={(e) => setDiscountText(e.target.value)}
-									className={fieldClass}
-								/>
-								{discountError && <span role="alert" className="text-[13px] text-red-400">{discountError}</span>}
-							</label>
-							{paymentMethod === "MONEY" && (
-								<label className="flex flex-col gap-1">
-									<span className="text-[14px] text-[var(--sub-text)]">Valor recebido (R$)</span>
-									<input
-										type="number"
-										min={0}
-										step="0.01"
-										inputMode="decimal"
-										placeholder="0,00"
-										value={receivedText}
-										onChange={(e) => setReceivedText(e.target.value)}
-										className={fieldClass}
-									/>
-									{receivedError && <span role="alert" className="text-[13px] text-red-400">{receivedError}</span>}
-								</label>
-							)}
-						</div>
+						<label className="flex flex-col gap-1">
+							<span className="text-[14px] text-[var(--sub-text)]">Desconto (R$)</span>
+							<input
+								type="number"
+								min={0}
+								step="0.01"
+								inputMode="decimal"
+								placeholder="0,00"
+								value={discountText}
+								onChange={(e) => setDiscountText(e.target.value)}
+								className={fieldClass}
+							/>
+							{discountError && <span role="alert" className="text-[13px] text-red-400">{discountError}</span>}
+						</label>
+						<PaymentEditor total={discountError ? subtotal : total} value={payment} onChange={setPayment} />
 						<div className="flex flex-col gap-2 bg-[var(--foreground)] p-4 rounded-[15px]">
 							<div className="flex flex-row justify-between">
 								<span className="text-[var(--sub-text)]">Subtotal ({itemsCount} {itemsCount === 1 ? "item" : "itens"})</span>
@@ -236,7 +194,13 @@ export default function Dashboard() {
 								<span>Total</span>
 								<span className="text-[var(--text-head)]">{formatCurrency(discountError ? subtotal : total)}</span>
 							</div>
-							{paymentMethod === "MONEY" && change > 0 && (
+							{payment.split && resolved.ok && resolved.payments.map(line => (
+								<div key={line.method} className="flex flex-row justify-between text-[14px]">
+									<span className="text-[var(--sub-text)]">{paymentMethodLabel(line.method)}</span>
+									<span>{formatCurrency(line.amount)}</span>
+								</div>
+							))}
+							{change > 0 && (
 								<div className="flex flex-row justify-between text-lg">
 									<span className="text-[var(--sub-text)]">Troco</span>
 									<span>{formatCurrency(change)}</span>
@@ -254,7 +218,7 @@ export default function Dashboard() {
 							</button>
 							<button
 								type="button"
-								disabled={!canSubmit}
+								disabled={!canSave}
 								onClick={() => submit("PENDING")}
 								className="w-full py-2 bg-[var(--foreground)] hover:bg-[var(--middleground)] rounded-[15px] transition-normal disabled:text-[var(--sub-text)] enabled:cursor-pointer"
 							>
@@ -265,8 +229,7 @@ export default function Dashboard() {
 				</div>
 			</div>
 			<ModalSaleSuccess
-				sale={completed?.sale ?? null}
-				change={completed?.change ?? 0}
+				sale={completed}
 				onClose={() => {
 					setCompleted(null)
 					searchRef.current?.focus()

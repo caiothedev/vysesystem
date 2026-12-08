@@ -11,11 +11,15 @@ import {
     getCoreRowModel,
     useReactTable,
 } from "@tanstack/react-table"
-import { Sale } from "@vysesystem/types"
+import { Sale, SaleStatus } from "@vysesystem/types"
 import { useSales, useSalesStats } from "@/_hooks/use-sales"
 import { useDebouncedValue } from "@/_hooks/use-debounced-value"
 import { SearchInput } from "@/_components/RegisterUi/SearchInput"
 import PaginationBar from "@/_components/RegisterUi/PaginationBar"
+import ModalSaleDetails, { saleStatusColors, saleStatusLabels } from "@/_components/OrdersUi/ModalSaleDetails"
+import ModalSaleReturn from "@/_components/OrdersUi/ModalSaleReturn"
+import { paymentMethodLabel } from "@/_lib/constants"
+import { formatCurrency } from "@/_lib/format"
 
 const NO_SALES: Sale[] = []
 const PAGE_SIZE = 20
@@ -26,6 +30,8 @@ export default function Orders() {
     const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({})
     const [search, setSearch] = useState("")
     const debouncedSearch = useDebouncedValue(search.trim())
+    const [selected, setSelected] = useState<Sale | null>(null)
+    const [returning, setReturning] = useState<Sale | null>(null)
 
     // Busca, ordenação e paginação no servidor; os totais vêm agregados do banco
     const { data: page, isLoading, isFetching, error } = useSales({
@@ -47,13 +53,6 @@ export default function Orders() {
         setPagination(prev => ({ ...prev, pageIndex: 0 }))
     }
 
-    const formatCurrency = (value: number) => {
-        return new Intl.NumberFormat('pt-BR', {
-            style: 'currency',
-            currency: 'BRL'
-        }).format(value)
-    }
-
     const formatDateTime = (date: Date) => {
         return new Intl.DateTimeFormat('pt-BR', {
             day: '2-digit',
@@ -62,35 +61,6 @@ export default function Orders() {
             hour: '2-digit',
             minute: '2-digit'
         }).format(date)
-    }
-
-    const getPaymentMethodLabel = (method: string) => {
-        const labels: { [key: string]: string } = {
-            MONEY: "Dinheiro",
-            PIX: "PIX",
-            CREDIT_CARD: "Cartão de Crédito",
-            DEBIT_CARD: "Cartão de Débito",
-            DIGITAL_WALLETS: "Carteira Digital"
-        }
-        return labels[method] || method
-    }
-
-    const getStatusLabel = (status: string) => {
-        const labels: { [key: string]: string } = {
-            PENDING: "Pendente",
-            COMPLETED: "Concluído",
-            CANCELLED: "Cancelado"
-        }
-        return labels[status] || status
-    }
-
-    const getStatusColor = (status: string) => {
-        const colors: { [key: string]: string } = {
-            PENDING: "text-yellow-500",
-            COMPLETED: "text-green-500",
-            CANCELLED: "text-red-500"
-        }
-        return colors[status] || ""
     }
 
     const columns: ColumnDef<Sale>[] = [
@@ -136,21 +106,30 @@ export default function Orders() {
         {
             accessorKey: "total",
             header: "Total",
-            cell: ({ getValue }) => formatCurrency(getValue() as number),
+            cell: ({ row, getValue }) => (
+                <>
+                    {formatCurrency(getValue() as number)}
+                    {row.original.refundedTotal > 0 && (
+                        <span className="block text-[13px] text-[var(--sub-text)]">- {formatCurrency(row.original.refundedTotal)} devolvido</span>
+                    )}
+                </>
+            ),
         },
         {
             accessorKey: "paymentMethod",
             header: "Pagamento",
-            cell: ({ getValue }) => getPaymentMethodLabel(getValue() as string),
+            cell: ({ row, getValue }) => row.original.payments.length > 1
+                ? `${paymentMethodLabel(getValue() as Sale["paymentMethod"])} +${row.original.payments.length - 1}`
+                : paymentMethodLabel(getValue() as Sale["paymentMethod"]),
         },
         {
             accessorKey: "status",
             header: "Status",
             cell: ({ getValue }) => {
-                const status = getValue() as string
+                const status = getValue() as SaleStatus
                 return (
-                    <span className={getStatusColor(status)}>
-                        {getStatusLabel(status)}
+                    <span className={saleStatusColors[status]}>
+                        {saleStatusLabels[status]}
                     </span>
                 )
             },
@@ -258,7 +237,7 @@ export default function Orders() {
                     <tbody>
                         {table.getRowModel().rows.length === 0 ? (
                             <tr>
-                                <td colSpan={columns.length} className="text-center py-4 text-muted-foreground">
+                                <td colSpan={columns.length} className="text-center py-4 text-[var(--sub-text)]">
                                     {isLoading
                                         ? "Carregando pedidos"
                                         : error
@@ -268,7 +247,19 @@ export default function Orders() {
                             </tr>
                         ) : (
                             table.getRowModel().rows.map(row => (
-                                <tr key={row.id} className="hover:bg-[var(--foreground)] transition-normal">
+                                <tr
+                                    key={row.id}
+                                    tabIndex={0}
+                                    aria-label={`Ver detalhes da venda #${row.original.number ?? ""}`}
+                                    onClick={() => setSelected(row.original)}
+                                    onKeyDown={(e) => {
+                                        if (e.key === "Enter" || e.key === " ") {
+                                            e.preventDefault()
+                                            setSelected(row.original)
+                                        }
+                                    }}
+                                    className="hover:bg-[var(--foreground)] focus-visible:bg-[var(--foreground)] outline-none transition-normal cursor-pointer"
+                                >
                                     {row.getVisibleCells().map(cell => (
                                         <td
                                             key={cell.id}
@@ -290,6 +281,20 @@ export default function Orders() {
                 onPageChange={(next) => table.setPageIndex(next - 1)}
                 isFetching={isFetching && !isLoading}
                 summary={`Mostrando ${data.length} de ${page?.total ?? 0} pedido(s)`}
+            />
+            <ModalSaleDetails
+                sale={returning ? null : selected}
+                onClose={() => setSelected(null)}
+                onReturn={(sale) => setReturning(sale)}
+                onChanged={(sale) => setSelected(sale)}
+            />
+            <ModalSaleReturn
+                sale={returning}
+                onClose={() => setReturning(null)}
+                onReturned={(sale) => {
+                    setReturning(null)
+                    setSelected(sale)
+                }}
             />
         </div>
     )

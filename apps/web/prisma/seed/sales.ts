@@ -1,6 +1,6 @@
 import { Sale } from "@vysesystem/types"
 
-export const sales: Sale[] = [
+export const sales: Omit<Sale, "payments" | "change" | "refundedTotal" | "returns">[] = [
     {
         id: "1",
         subtotal: 150.00,

@@ -26,6 +26,7 @@ const MANAGER = [
     "suppliers.read",
     "suppliers.write",
     "sales.cancel",
+    "sales.return",
     "sales.report",
     "purchases.read",
     "purchases.write",

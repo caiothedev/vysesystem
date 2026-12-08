@@ -1,5 +1,7 @@
 export type AuditAction =
     | "SALE_CANCELLED"
+    | "SALE_RETURNED"
+    | "COMPANY_CREATED"
     | "STOCK_ADJUSTED"
     | "CLIENT_DELETED"
     | "PRODUCT_DELETED"

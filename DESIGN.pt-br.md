@@ -58,9 +58,17 @@ Não há tokens próprios; usam-se as cores do Tailwind diretamente:
 | Status positivo (ex.: venda concluída) | `text-green-500` / `bg-green-500` |
 | Status de atenção (ex.: pendente) | `text-yellow-500` |
 
-### 2.4 Cores fora da paleta (a evitar)
+### 2.4 Tokens de camadas flutuantes
 
-Alguns componentes da landing usam hex soltos: `#3a3a3a` / `#444` (botão hambúrguer), `#171717` / `#292929` (dropdown "Empresa"), `#101010` (drawer mobile). Em código novo, prefira os tokens; se um desses tons for necessário de verdade, promova-o a token.
+Os tons que a landing usava como hex soltos viraram tokens (também copiados no desktop). Em código novo, não use hex soltos: se precisar de um tom novo, promova-o a token.
+
+| Token | Valor | Papel |
+| --- | --- | --- |
+| `--floating-background` | `#171717` | Fundo de dropdowns (ex.: "Empresa" no header da landing) |
+| `--floating-hover` | `#292929` | Hover dos itens de dropdown |
+| `--drawer-background` | `#101010` | Drawer do menu mobile |
+| `--icon-button` | `#3A3A3A` | Botões de ícone do header (abrir/fechar menu) |
+| `--icon-button-hover` | `#444444` | Hover desses botões |
 
 ## 3. Tipografia
 
@@ -238,6 +246,7 @@ painel:  bg-[var(--background)] p-6 rounded-2xl space-y-3 w-full max-w-md transi
 - **Badge de prova social** (`Affirmation`): pílula `border-2 border-[var(--middleground)] rounded-full py-2 px-3`, avatares sobrepostos + texto `15px`.
 - **FAQ** (`<details>` nativo): `border-b-2 border-[var(--foreground)] py-5`, pergunta `18px`, resposta em `--sub-text`.
 - **Faixa de estatísticas:** grade com `border-y-2 border-[var(--foreground)]`, número em `--text-head` e legenda em `--sub-text`.
+- **CTA final** (`.lp-cta`): bloco com gradiente `--second-background` → `--third-background`, `border-2` em `--foreground` e raio de `24px`.
 - **Toasts:** `react-hot-toast` (`<Toaster />` nos layouts de auth e dashboard), com mensagens curtas em português: `toast.success("Senha alterada! ...")`, `toast.error("Produto não encontrado")`.
 - **Links inline de ação** (ex.: "Criar Conta", "Trocar Senha"): `text-[var(--text-head)]`.
 - **Scrollbar:** 15px no web (12px no desktop), trilho `--background`, polegar `--middleground` (hover `--foreground`).
@@ -274,19 +283,14 @@ Atenção:
 
 - `--sub-text` (`#AAA`) passa no contraste AA para texto normal sobre `--background` (~8:1) e `--foreground` (~5.3:1), mas fica abaixo de 4.5:1 sobre `--middleground` (~4.3:1). Evite texto pequeno em `--sub-text` dentro de itens ativos/hover em `--middleground` (é por isso que botões desabilitados nesse fundo ficam no limite).
 - Vários inputs usam `outline-none`; sempre substitua por uma mudança visível (`focus:border-[var(--middleground)]`), como em `fieldClass`.
-- Prefira `<button>` a `<div>`/`<a>` clicáveis (o botão hambúrguer da landing ainda é uma `div`).
+- Prefira `<button>` a `<div>`/`<a>` clicáveis.
 
 ## 10. Divergências conhecidas
 
 Coisas que o código atual faz de forma inconsistente e que valem alinhar quando a tela for mexida:
 
 1. **Desktop vs. web:** o app desktop usa `border` (1px) e `rounded-lg`/`rounded-xl`, enquanto o web usa `border-2` e `rounded-[15px]`. O padrão de referência é o do web.
-2. **Classe `.lp-cta`** é usada na seção final da landing (`app/page.tsx`), mas não está definida em `globals.css`.
-3. **`ModalAddClient`** repete as classes do input sem o estado de foco; deveria usar `fieldClass`/`FormField`.
-4. **`error.tsx`** usa um botão preenchido em lilás (`bg-[var(--text-head)]`, `rounded-lg`), único caso do acento como fundo de botão.
-5. **Tabela de clientes** usa `text-muted-foreground`, classe que não existe na paleta (deveria ser `text-[var(--sub-text)]`).
-6. **Mobile (Expo)** ainda não aplica a paleta nem a fonte Geologica.
-7. Hex soltos na landing (seção 2.4).
+2. **Mobile (Expo)** ainda não aplica a paleta nem a fonte Geologica.
 
 by caiothedev<br />
 #design #layouts #guide

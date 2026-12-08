@@ -1,7 +1,8 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { SaleStatus } from "@vysesystem/types"
+import type { CreateSaleReturnInput } from "@vysesystem/schemas"
 import toast from "react-hot-toast"
-import { createSale, getSale, getSales, getSalesStats, type SaleListParams, updateSaleStatus } from "@vysesystem/api-client"
+import { createSale, createSaleReturn, getSale, getSales, getSalesStats, type SaleListParams, updateSaleStatus } from "@vysesystem/api-client"
 
 // Prefixo de todas as consultas de vendas (lista, detalhe, relatório e estatísticas)
 export const salesQueryKey = ["sales"] as const
@@ -55,6 +56,15 @@ export function useUpdateSaleStatus() {
 
     return useMutation({
         mutationFn: ({ id, status }: { id: string, status: SaleStatus }) => updateSaleStatus(id, status),
+        onSuccess: () => invalidate(),
+        onError: (error) => toast.error(error.message),
+    })
+}
+export function useCreateSaleReturn() {
+    const invalidate = useInvalidateSales()
+
+    return useMutation({
+        mutationFn: ({ id, data }: { id: string, data: CreateSaleReturnInput }) => createSaleReturn(id, data),
         onSuccess: () => invalidate(),
         onError: (error) => toast.error(error.message),
     })

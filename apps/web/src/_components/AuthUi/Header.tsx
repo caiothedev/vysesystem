@@ -16,7 +16,7 @@ export default function Header() {
                 <Link href="/why" className="text-center py-1 px-4 rounded-full transition-normal hover:text-[var(--sub-text)]">Por que usar?</Link>
                 <Link href="/dashboard" className="text-center py-1 px-4 rounded-full transition-normal hover:text-[var(--sub-text)]">Acessar a Plataforma</Link>
             </div>
-            <div aria-label="Abrir menu" aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)} className="hidden max-[1152px]:flex rounded-full bg-[#3a3a3a] hover:bg-[#444] p-[7px] transition-normal cursor-pointer">
+            <div aria-label="Abrir menu" aria-haspopup="menu" aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)} className="hidden max-[1152px]:flex rounded-full bg-[#3a3a3a] hover:bg-[#444] p-[7px] transition-normal cursor-pointer">
                 <svg height="28" width="28" viewBox="0 0 24 24" fill="white">
                     <path d="M20 5H4a1 1 0 000 2h16a1 1 0 100-2Zm0 6H4a1 1 0 000 2h16a1 1 0 000-2Zm0 6H4a1 1 0 000 2h16a1 1 0 000-2Z" />
                 </svg>

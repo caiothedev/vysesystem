@@ -7,7 +7,7 @@ import { createdAtRange, parseDateParam } from "@/_lib/sales-query"
 import { toStockMovement } from "@/_lib/stock"
 import type { Prisma } from "@/generated/prisma/client"
 
-const typeSchema = z.enum(["SALE", "SALE_CANCELLATION", "PURCHASE", "PURCHASE_CANCELLATION", "ADJUSTMENT"])
+const typeSchema = z.enum(["SALE", "SALE_CANCELLATION", "SALE_RETURN", "PURCHASE", "PURCHASE_CANCELLATION", "ADJUSTMENT"])
 
 export async function GET(req: Request) {
     try {

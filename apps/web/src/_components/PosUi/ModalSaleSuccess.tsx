@@ -2,17 +2,15 @@
 
 import Link from "next/link"
 import { Sale } from "@vysesystem/types"
-import { paymentMethods } from "@/_lib/constants"
+import { paymentMethodLabel } from "@/_lib/constants"
 import { formatCurrency } from "@/_lib/format"
 
 interface ModalSaleSuccessProps {
     sale: Sale | null
-    // Troco calculado no caixa (só para pagamento em dinheiro)
-    change: number
     onClose: () => void
 }
 
-export default function ModalSaleSuccess({ sale, change, onClose }: ModalSaleSuccessProps) {
+export default function ModalSaleSuccess({ sale, onClose }: ModalSaleSuccessProps) {
     const open = sale !== null
     const isPending = sale?.status === "PENDING"
 
@@ -36,18 +34,25 @@ export default function ModalSaleSuccess({ sale, change, onClose }: ModalSaleSuc
                                 <span className="text-[var(--sub-text)]">Itens</span>
                                 <span>{sale.items.reduce((sum, item) => sum + item.quantity, 0)}</span>
                             </div>
-                            <div className="flex flex-row justify-between">
-                                <span className="text-[var(--sub-text)]">Pagamento</span>
-                                <span>{paymentMethods.find(method => method.value === sale.paymentMethod)?.label}</span>
-                            </div>
+                            {isPending || sale.payments.length <= 1 ? (
+                                <div className="flex flex-row justify-between">
+                                    <span className="text-[var(--sub-text)]">Pagamento</span>
+                                    <span>{paymentMethodLabel(sale.paymentMethod)}</span>
+                                </div>
+                            ) : sale.payments.map(payment => (
+                                <div key={payment.method} className="flex flex-row justify-between">
+                                    <span className="text-[var(--sub-text)]">{paymentMethodLabel(payment.method)}</span>
+                                    <span>{formatCurrency(payment.amount)}</span>
+                                </div>
+                            ))}
                             <div className="flex flex-row justify-between text-xl font-semibold">
                                 <span>Total</span>
                                 <span className="text-[var(--text-head)]">{formatCurrency(sale.total)}</span>
                             </div>
-                            {change > 0 && (
+                            {!isPending && sale.change > 0 && (
                                 <div className="flex flex-row justify-between text-xl font-semibold">
                                     <span>Troco</span>
-                                    <span>{formatCurrency(change)}</span>
+                                    <span>{formatCurrency(sale.change)}</span>
                                 </div>
                             )}
                         </div>
@@ -55,6 +60,9 @@ export default function ModalSaleSuccess({ sale, change, onClose }: ModalSaleSuc
                             <Link href="/dashboard/orders" className="bg-transparent hover:bg-[var(--foreground)] px-4 py-2 rounded-[15px] transition-fast">
                                 Ver pedidos
                             </Link>
+                            <a href={`/receipt/${sale.id}`} target="_blank" rel="noopener" className="bg-transparent hover:bg-[var(--foreground)] px-4 py-2 rounded-[15px] transition-fast">
+                                Imprimir cupom
+                            </a>
                             <button type="button" autoFocus onClick={onClose} className="bg-[var(--foreground)] hover:bg-[var(--middleground)] px-4 py-2 rounded-[15px] transition-fast cursor-pointer">
                                 Nova venda
                             </button>

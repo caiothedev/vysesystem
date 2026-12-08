@@ -58,9 +58,17 @@ There are no dedicated tokens; Tailwind colors are used directly:
 | Positive status (e.g. completed sale) | `text-green-500` / `bg-green-500` |
 | Warning status (e.g. pending) | `text-yellow-500` |
 
-### 2.4 Off-palette colors (to avoid)
+### 2.4 Floating layer tokens
 
-Some landing page components use loose hex values: `#3a3a3a` / `#444` (hamburger button), `#171717` / `#292929` ("Empresa" (Company) dropdown), `#101010` (mobile drawer). In new code, prefer the tokens; if one of these shades is truly needed, promote it to a token.
+The shades the landing page used as loose hex values are now tokens (also copied into the desktop app). In new code, don't use loose hex values: if you need a new shade, promote it to a token.
+
+| Token | Value | Role |
+| --- | --- | --- |
+| `--floating-background` | `#171717` | Dropdown background (e.g. "Empresa" in the landing header) |
+| `--floating-hover` | `#292929` | Dropdown item hover |
+| `--drawer-background` | `#101010` | Mobile menu drawer |
+| `--icon-button` | `#3A3A3A` | Header icon buttons (open/close menu) |
+| `--icon-button-hover` | `#444444` | Hover of those buttons |
 
 ## 3. Typography
 
@@ -238,6 +246,7 @@ panel:   bg-[var(--background)] p-6 rounded-2xl space-y-3 w-full max-w-md transi
 - **Social proof badge** (`Affirmation`): pill `border-2 border-[var(--middleground)] rounded-full py-2 px-3`, overlapping avatars + `15px` text.
 - **FAQ** (native `<details>`): `border-b-2 border-[var(--foreground)] py-5`, question `18px`, answer in `--sub-text`.
 - **Stats strip:** grid with `border-y-2 border-[var(--foreground)]`, number in `--text-head` and caption in `--sub-text`.
+- **Final CTA** (`.lp-cta`): block with a `--second-background` → `--third-background` gradient, `border-2` in `--foreground` and `24px` radius.
 - **Toasts:** `react-hot-toast` (`<Toaster />` in the auth and dashboard layouts), with short messages in Portuguese: `toast.success("Senha alterada! ...")`, `toast.error("Produto não encontrado")`.
 - **Inline action links** (e.g. "Criar Conta", "Trocar Senha"): `text-[var(--text-head)]`.
 - **Scrollbar:** 15px on web (12px on desktop), track `--background`, thumb `--middleground` (hover `--foreground`).
@@ -274,19 +283,14 @@ Watch out:
 
 - `--sub-text` (`#AAA`) passes AA contrast for normal text on `--background` (~8:1) and `--foreground` (~5.3:1), but falls below 4.5:1 on `--middleground` (~4.3:1). Avoid small `--sub-text` text inside active/hover items on `--middleground` (that's why disabled buttons on that background sit at the limit).
 - Several inputs use `outline-none`; always replace it with a visible change (`focus:border-[var(--middleground)]`), as in `fieldClass`.
-- Prefer `<button>` over clickable `<div>`/`<a>` (the landing's hamburger button is still a `div`).
+- Prefer `<button>` over clickable `<div>`/`<a>`.
 
 ## 10. Known divergences
 
 Things the current code does inconsistently and that are worth aligning when the screen is touched:
 
 1. **Desktop vs. web:** the desktop app uses `border` (1px) and `rounded-lg`/`rounded-xl`, while the web app uses `border-2` and `rounded-[15px]`. The reference standard is the web one.
-2. **The `.lp-cta` class** is used in the landing's final section (`app/page.tsx`), but is not defined in `globals.css`.
-3. **`ModalAddClient`** repeats the input classes without the focus state; it should use `fieldClass`/`FormField`.
-4. **`error.tsx`** uses a lilac-filled button (`bg-[var(--text-head)]`, `rounded-lg`), the only case of the accent as a button background.
-5. **The clients table** uses `text-muted-foreground`, a class that doesn't exist in the palette (it should be `text-[var(--sub-text)]`).
-6. **Mobile (Expo)** doesn't apply the palette or the Geologica font yet.
-7. Loose hex values on the landing page (section 2.4).
+2. **Mobile (Expo)** doesn't apply the palette or the Geologica font yet.
 
 by caiothedev<br />
 #design #layouts #guide

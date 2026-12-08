@@ -1,20 +1,14 @@
 import { useEffect, useRef, useState } from "react"
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import type { PaymentMethod, Product, PublicUser } from "@vysesystem/types"
+import type { Product, PublicUser, Sale } from "@vysesystem/types"
 import { createSale, getProducts, logout } from "@vysesystem/api-client"
 import { toCents } from "@vysesystem/schemas"
 import { formatCurrency } from "@/format"
+import Receipt from "@/components/Receipt"
+import PaymentLines, { newPaymentLine, resolveLines, toTendered, type PaymentLine } from "@/components/PaymentLines"
 import { meQueryKey, productsQueryKey } from "@/queries"
 
 type CartItem = { product: Product, quantity: number }
-
-const paymentMethods: { label: string, value: PaymentMethod }[] = [
-    { label: "Dinheiro", value: "MONEY" },
-    { label: "PIX", value: "PIX" },
-    { label: "Cartão de Crédito", value: "CREDIT_CARD" },
-    { label: "Cartão de Débito", value: "DEBIT_CARD" },
-    { label: "Carteira Digital", value: "DIGITAL_WALLETS" },
-]
 
 const PAGE_SIZE = 50
 
@@ -26,8 +20,10 @@ export default function Checkout({ user }: { user: PublicUser }) {
 
     const [search, setSearch] = useState("")
     const [cart, setCart] = useState<CartItem[]>([])
-    const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("MONEY")
+    const [paymentLines, setPaymentLines] = useState<PaymentLine[]>(() => [newPaymentLine()])
     const [message, setMessage] = useState<{ type: "success" | "error", text: string } | null>(null)
+    const [lastSale, setLastSale] = useState<Sale | null>(null)
+    const [printing, setPrinting] = useState(false)
 
     const [term, setTerm] = useState("")
     useEffect(() => {
@@ -44,6 +40,7 @@ export default function Checkout({ user }: { user: PublicUser }) {
 
     const company = user.companies.find(c => c.id === user.activeCompanyId)
     const total = toCents(cart.reduce((sum, item) => sum + item.product.finalPrice * item.quantity, 0))
+    const payment = resolveLines(paymentLines, total)
 
     function addItem(product: Product) {
         const inCart = cart.find(item => item.product.id === product.id)?.quantity ?? 0
@@ -81,16 +78,46 @@ export default function Checkout({ user }: { user: PublicUser }) {
     const finishSale = useMutation({
         mutationFn: () => createSale({
             items: cart.map(item => ({ productId: item.product.id, quantity: item.quantity })),
-            paymentMethod,
+            payments: toTendered(paymentLines, total),
         }),
         onSuccess: sale => {
             setCart([])
-            setMessage({ type: "success", text: `Venda ${sale.number ? `#${sale.number} ` : ""}concluída: ${formatCurrency(sale.total)}` })
+            setPaymentLines([newPaymentLine()])
+            setLastSale(sale)
+            const change = sale.change > 0 ? ` · troco ${formatCurrency(sale.change)}` : ""
+            setMessage({ type: "success", text: `Venda ${sale.number ? `#${sale.number} ` : ""}concluída: ${formatCurrency(sale.total)}${change}` })
             queryClient.invalidateQueries({ queryKey: productsQueryKey })
             searchRef.current?.focus()
         },
         onError: error => setMessage({ type: "error", text: error.message }),
     })
+
+    async function printReceipt() {
+        if (!lastSale || printing) return
+        setPrinting(true)
+        try {
+            // Espera o cupom (portal) ir para o DOM antes de abrir a impressão
+            await new Promise(resolve => requestAnimationFrame(() => resolve(null)))
+            const result = await window.vyse.print()
+            if (!result.ok && result.reason !== "cancelled") setMessage({ type: "error", text: `Não foi possível imprimir: ${result.reason}` })
+        } finally {
+            setPrinting(false)
+            searchRef.current?.focus()
+        }
+    }
+
+    const printRef = useRef(printReceipt)
+    printRef.current = printReceipt
+    useEffect(() => {
+        function handleKeyDown(event: KeyboardEvent) {
+            if (event.key === "F8") {
+                event.preventDefault()
+                printRef.current()
+            }
+        }
+        window.addEventListener("keydown", handleKeyDown)
+        return () => window.removeEventListener("keydown", handleKeyDown)
+    }, [])
 
     const signOut = useMutation({
         mutationFn: logout,
@@ -102,6 +129,7 @@ export default function Checkout({ user }: { user: PublicUser }) {
 
     return (
         <div className="flex h-full flex-col">
+            {lastSale && <Receipt sale={lastSale} company={company} />}
             <header className="flex items-center justify-between border-b border-foreground px-6 py-3">
                 <div className="flex flex-col">
                     <span className="text-lg text-text-head">{company?.name ?? "Vysesystem"}</span>
@@ -169,9 +197,7 @@ export default function Checkout({ user }: { user: PublicUser }) {
                             </li>
                         ))}
                     </ul>
-                    <select value={paymentMethod} onChange={e => setPaymentMethod(e.target.value as PaymentMethod)} className={fieldClass}>
-                        {paymentMethods.map(method => <option key={method.value} value={method.value}>{method.label}</option>)}
-                    </select>
+                    <PaymentLines lines={paymentLines} total={total} onChange={setPaymentLines} fieldClass={fieldClass} />
                     <div className="flex items-center justify-between text-2xl">
                         <span>Total</span>
                         <span className="text-text-head">{formatCurrency(total)}</span>
@@ -181,9 +207,19 @@ export default function Checkout({ user }: { user: PublicUser }) {
                             {message.text}
                         </span>
                     )}
+                    {lastSale && (
+                        <button
+                            type="button"
+                            onClick={printReceipt}
+                            disabled={printing}
+                            className="rounded-[15px] bg-foreground py-2 text-sm enabled:hover:bg-middleground disabled:text-sub-text"
+                        >
+                            {printing ? "Imprimindo..." : `Imprimir cupom da venda #${lastSale.number ?? ""}`} <kbd className="text-xs text-sub-text">F8</kbd>
+                        </button>
+                    )}
                     <button
                         onClick={() => finishSale.mutate()}
-                        disabled={cart.length === 0 || finishSale.isPending}
+                        disabled={cart.length === 0 || !payment.ok || finishSale.isPending}
                         className="rounded-lg bg-text-head py-3 font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-50"
                     >
                         {finishSale.isPending ? "Finalizando..." : "Finalizar venda"}

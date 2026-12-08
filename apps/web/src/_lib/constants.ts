@@ -25,6 +25,7 @@ export const paymentMethods: { label: string; value: PaymentMethod }[] = [
 export const stockMovementTypes: Record<StockMovementType, string> = {
     SALE: "Venda",
     SALE_CANCELLATION: "Venda cancelada",
+    SALE_RETURN: "Devolução de venda",
     PURCHASE: "Entrada de mercadoria",
     PURCHASE_CANCELLATION: "Entrada cancelada",
     ADJUSTMENT: "Ajuste",

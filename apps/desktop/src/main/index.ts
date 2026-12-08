@@ -1,6 +1,6 @@
 import { app, BrowserWindow, ipcMain, shell } from "electron"
 import { join } from "node:path"
-import { API_REQUEST_CHANNEL } from "../shared/bridge"
+import { API_REQUEST_CHANNEL, PRINT_CHANNEL, type PrintResult } from "../shared/bridge"
 import { apiRequest } from "./api"
 import { loadSession } from "./session"
 import { setupAutoUpdates } from "./updater"
@@ -76,6 +76,17 @@ if (!app.requestSingleInstanceLock()) {
                 return { ok: false, status: 403, data: { message: "Origem não autorizada" } }
             }
             return apiRequest(path, init)
+        })
+
+        ipcMain.handle(PRINT_CHANNEL, (event) => {
+            if (!event.senderFrame || !isAppUrl(event.senderFrame.url)) {
+                return { ok: false, reason: "Origem não autorizada" } satisfies PrintResult
+            }
+            return new Promise<PrintResult>(resolve => {
+                event.sender.print({ silent: false, printBackground: false }, (success, failureReason) => {
+                    resolve(success ? { ok: true } : { ok: false, reason: failureReason })
+                })
+            })
         })
 
         createWindow()
