@@ -16,7 +16,7 @@
 
 ## Desktop
 
-O app desktop é um caixa: login e tela de venda com busca por código ou nome (compatível com leitor de código de barras). A arquitetura, a segurança e como gerar o instalador estão em [`apps/desktop/README.md`](../../apps/desktop/README.md).
+O app desktop é um caixa: login e tela de venda com busca por código ou nome (compatível com leitor de código de barras). A arquitetura, a segurança e como gerar o instalador estão em [`apps/desktop/README.pt-br.md`](../../apps/desktop/README.pt-br.md).
 
 by caiothedev<br />
 #documentation #code

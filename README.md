@@ -12,26 +12,23 @@ The system simulates features common to a POS, such as product listings and orga
 
 ## Screenshots
 
-### Cash register (POS)
-![Cash register with an order in progress](./docs/screenshots/pdv.png)
-
-### Sales
-![Sales performance dashboard](./docs/screenshots/vendas.png)
-
-### Orders
-![Order list](./docs/screenshots/pedidos.png)
-
-### Clients
-![Client registry](./docs/screenshots/clientes.png)
-
-### Settings
-![Account settings](./docs/screenshots/configuracoes.png)
-
-### Login and sign-up
-<p>
-  <img src="./docs/screenshots/login.png" alt="Login screen" width="49%" />
-  <img src="./docs/screenshots/cadastro.png" alt="Sign-up screen" width="49%" />
-</p>
+<table>
+  <tr>
+    <td width="50%" align="center"><b>Cash register (POS)</b><br /><img src="./docs/screenshots/pdv.png" alt="Cash register with an order in progress" width="100%" /></td>
+    <td width="50%" align="center"><b>Sales</b><br /><img src="./docs/screenshots/vendas.png" alt="Sales performance dashboard" width="100%" /></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><b>Orders</b><br /><img src="./docs/screenshots/pedidos.png" alt="Order list" width="100%" /></td>
+    <td width="50%" align="center"><b>Clients</b><br /><img src="./docs/screenshots/clientes.png" alt="Client registry" width="100%" /></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><b>Login</b><br /><img src="./docs/screenshots/login.png" alt="Login screen" width="100%" /></td>
+    <td width="50%" align="center"><b>Sign-up</b><br /><img src="./docs/screenshots/cadastro.png" alt="Sign-up screen" width="100%" /></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><b>Settings</b><br /><img src="./docs/screenshots/configuracoes.png" alt="Account settings" width="50%" /></td>
+  </tr>
+</table>
 
 ## Dependencies
 

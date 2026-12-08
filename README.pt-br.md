@@ -12,26 +12,23 @@ O sistema simula funcionalidades comuns de um PDV, como listagem de produtos e i
 
 ## Capturas de Telas
 
-### Caixa (PDV)
-![Caixa com um pedido em andamento](./docs/screenshots/pdv.png)
-
-### Vendas
-![Painel de desempenho de vendas](./docs/screenshots/vendas.png)
-
-### Pedidos
-![Lista de pedidos](./docs/screenshots/pedidos.png)
-
-### Clientes
-![Cadastro de clientes](./docs/screenshots/clientes.png)
-
-### Configurações
-![Configurações da conta](./docs/screenshots/configuracoes.png)
-
-### Login e cadastro
-<p>
-  <img src="./docs/screenshots/login.png" alt="Tela de login" width="49%" />
-  <img src="./docs/screenshots/cadastro.png" alt="Tela de cadastro" width="49%" />
-</p>
+<table>
+  <tr>
+    <td width="50%" align="center"><b>Caixa (PDV)</b><br /><img src="./docs/screenshots/pdv.png" alt="Caixa com um pedido em andamento" width="100%" /></td>
+    <td width="50%" align="center"><b>Vendas</b><br /><img src="./docs/screenshots/vendas.png" alt="Painel de desempenho de vendas" width="100%" /></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><b>Pedidos</b><br /><img src="./docs/screenshots/pedidos.png" alt="Lista de pedidos" width="100%" /></td>
+    <td width="50%" align="center"><b>Clientes</b><br /><img src="./docs/screenshots/clientes.png" alt="Cadastro de clientes" width="100%" /></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><b>Login</b><br /><img src="./docs/screenshots/login.png" alt="Tela de login" width="100%" /></td>
+    <td width="50%" align="center"><b>Cadastro</b><br /><img src="./docs/screenshots/cadastro.png" alt="Tela de cadastro" width="100%" /></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><b>Configurações</b><br /><img src="./docs/screenshots/configuracoes.png" alt="Configurações da conta" width="50%" /></td>
+  </tr>
+</table>
 
 ## Dependências
 
@@ -120,7 +117,7 @@ O desktop não acessa o banco: ele consome a API do app web. Com o web rodando (
 npm run dev:desktop
 ```
 
-Por padrão ele usa `http://localhost:3000`. Para apontar para outro servidor, ajuste `MAIN_VITE_API_URL` no `.env` da raiz, ou defina `VYSE_API_URL` ao abrir o app. Detalhes em [`apps/desktop/README.md`](./apps/desktop/README.md).
+Por padrão ele usa `http://localhost:3000`. Para apontar para outro servidor, ajuste `MAIN_VITE_API_URL` no `.env` da raiz, ou defina `VYSE_API_URL` ao abrir o app. Detalhes em [`apps/desktop/README.pt-br.md`](./apps/desktop/README.pt-br.md).
 
 ## Scripts disponíveis
 

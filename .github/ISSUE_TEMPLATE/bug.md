@@ -1,15 +1,15 @@
 ---
 name: Bug
-about: Algo não funciona como deveria
+about: Algo não funciona como deveria / Something doesn't work as it should
 labels: bug
 ---
 
-**Descrição**
+**Descrição - Description**
 
-**Passos para reproduzir**
+**Passos para reproduzir - Steps to reproduce**
 1.
 2.
 
-**Comportamento esperado**
+**Comportamento esperado - Expected behavior**
 
-**App / ambiente** (web ou mobile, navegador, SO)
+**App / Ambiente - Environment** (web, desktop ou/or mobile, navegador/browser, SO/OS)

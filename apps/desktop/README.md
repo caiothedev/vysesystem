@@ -1,86 +1,86 @@
 # VYSESYSTEM (DESKTOP) - ᴇɴ
 
-Aplicativo desktop do VYSESYSTEM para o caixa, feito com Electron, React e Vite ([electron-vite](https://electron-vite.org)). Roda no Windows, no macOS e no Linux.
+The VYSESYSTEM desktop app for the cash register, built with Electron, React and Vite ([electron-vite](https://electron-vite.org)). It runs on Windows, macOS and Linux.
 
-O desktop não acessa o banco de dados: ele é um cliente da API do app web (`apps/web`), igual ao navegador. Por isso o web precisa estar rodando, localmente ou publicado.
+The desktop app does not access the database: it is a client of the web app's API (`apps/web`), just like the browser. That is why the web app has to be running, either locally or deployed.
 
-## Rodando
+## Running
 
-Na raiz do monorepo, `npm run dev` sobe o web e o desktop juntos (o desktop espera o web responder na porta 3000). Para abrir só o desktop, com o web já rodando (`npm run dev:web`):
+At the monorepo root, `npm run dev` starts the web and desktop apps together (the desktop waits for the web app to answer on port 3000). To open only the desktop app, with the web app already running (`npm run dev:web`):
 
 ```bash
-npm  :desktop
+npm run dev:desktop
 ```
 
-Entre com o mesmo usuário do web (no banco de demonstração: `caio` / `12345678`).
+Sign in with the same user as on the web (in the demo database: `caio` / `12345678`).
 
-### Apontando para outro servidor
+### Pointing to another server
 
-O app usa `http://localhost:3000` por padrão. Para trocar:
+The app uses `http://localhost:3000` by default. To change it:
 
-- **No build:** ajuste `MAIN_VITE_API_URL` no `.env` da raiz do monorepo (o mesmo do app web; veja o `.env.example` da raiz). O valor fica embutido no app gerado. Só variáveis com o prefixo `MAIN_VITE_` entram no app, então os segredos do web não vão junto.
-- **Ao abrir o app:** defina a variável de ambiente `VYSE_API_URL`, que tem prioridade sobre a do build.
+- **At build time:** set `MAIN_VITE_API_URL` in the `.env` at the monorepo root (the same one the web app uses; see the root `.env.example`). The value is embedded in the generated app. Only variables with the `MAIN_VITE_` prefix go into the app, so the web app's secrets are not bundled.
+- **When opening the app:** set the `VYSE_API_URL` environment variable, which takes priority over the build value.
 
-Em produção, use sempre uma URL `https://`.
+In production, always use an `https://` URL.
 
-### Modo quiosque
+### Kiosk mode
 
-Para um computador dedicado ao caixa, abra o app com `--kiosk`: ele ocupa a tela inteira, sem bordas nem barra de título.
+For a computer dedicated to the cash register, open the app with `--kiosk`: it takes up the whole screen, with no borders or title bar.
 
-## Gerando o instalador
+## Building the installer
 
 ```bash
 npm run dist:desktop
 ```
 
-O instalador do sistema atual sai em `apps/desktop/release`: `.exe` (NSIS) no Windows, `.dmg` no macOS e `.AppImage` no Linux. Para gerar de outro sistema, use `npm run dist:win`, `dist:mac` ou `dist:linux` dentro de `apps/desktop`. Normalmente cada um precisa ser gerado no próprio sistema (ou num CI com runners de cada um). As configurações ficam em `electron-builder.yml`.
+The installer for the current OS is written to `apps/desktop/release`: `.exe` (NSIS) on Windows, `.dmg` on macOS and `.AppImage` on Linux. To build for another OS, use `npm run dist:win`, `dist:mac` or `dist:linux` inside `apps/desktop`. Usually each one has to be built on its own OS (or in CI with runners for each). The configuration lives in `electron-builder.yml`.
 
-### Atualização automática
+### Automatic updates
 
-O app instalado verifica novas versões nas [Releases do GitHub](https://github.com/caiothedev/vysesystem/releases) ao abrir e a cada 4 horas (`src/main/updater.ts`, com `electron-updater`). A atualização é baixada em segundo plano e instalada quando o app é fechado, então o caixa nunca reinicia no meio de uma venda. Em modo de desenvolvimento nada é verificado; no app instalado, `VYSE_DISABLE_UPDATES=1` desliga a verificação.
+The installed app checks for new versions in the [GitHub Releases](https://github.com/caiothedev/vysesystem/releases) when it opens and every 4 hours (`src/main/updater.ts`, with `electron-updater`). The update is downloaded in the background and installed when the app is closed, so the cash register never restarts in the middle of a sale. Nothing is checked in development mode; in the installed app, `VYSE_DISABLE_UPDATES=1` turns the check off.
 
-Para publicar uma versão:
+To publish a version:
 
-1. Atualize `version` em `apps/desktop/package.json` (ex.: `0.2.0`) e faça o commit.
-2. Crie e envie a tag com a mesma versão:
+1. Update `version` in `apps/desktop/package.json` (e.g. `0.2.0`) and commit it.
+2. Create and push the tag with the same version:
 
    ```bash
    git tag desktop-v0.2.0 && git push origin desktop-v0.2.0
    ```
 
-3. O workflow `.github/workflows/release-desktop.yml` gera os instaladores de Windows, macOS e Linux e os envia para um **rascunho** de release. Revise e publique o rascunho: só então os apps instalados recebem a atualização.
+3. The `.github/workflows/release-desktop.yml` workflow builds the Windows, macOS and Linux installers and uploads them to a **draft** release. Review and publish the draft: only then do the installed apps receive the update.
 
-A URL da API embutida nos instaladores vem da variável do repositório `DESKTOP_API_URL` (Settings → Secrets and variables → Actions → Variables).
+The API URL embedded in the installers comes from the `DESKTOP_API_URL` repository variable (Settings → Secrets and variables → Actions → Variables).
 
-Limitações: no macOS a atualização automática só funciona com o app assinado e notarizado (o workflow hoje gera sem assinatura); no Linux, só no formato AppImage.
+Limitations: on macOS, automatic updates only work with a signed and notarized app (the workflow currently builds it unsigned); on Linux, only in the AppImage format.
 
-### Como as requisições funcionam
+### How requests work
 
-As telas usam as mesmas funções do web, vindas de `@vysesystem/api-client` (`getProducts`, `createSale`...). Em `src/renderer/src/main.tsx`, o transporte dessas funções é trocado por `window.vyse.api.request`, que manda a requisição por IPC para o processo principal. Lá, `src/main/api.ts`:
+The screens use the same functions as the web app, from `@vysesystem/api-client` (`getProducts`, `createSale`...). In `src/renderer/src/main.tsx`, the transport of these functions is replaced by `window.vyse.api.request`, which sends the request over IPC to the main process. There, `src/main/api.ts`:
 
-1. aceita só caminhos `/api/...` e os métodos HTTP conhecidos;
-2. envia a requisição para a URL configurada, anexando o cookie de sessão;
-3. guarda o novo token quando a API manda `Set-Cookie` no login, e o apaga no logout ou quando a sessão expira.
+1. accepts only `/api/...` paths and the known HTTP methods;
+2. sends the request to the configured URL, attaching the session cookie;
+3. stores the new token when the API sends `Set-Cookie` on login, and deletes it on logout or when the session expires.
 
-Assim o token nunca chega ao JavaScript da página (o mesmo papel do cookie `httpOnly` no navegador). A API do web não precisou de nenhuma mudança.
+This way the token never reaches the page's JavaScript (the same role as the `httpOnly` cookie in the browser). The web API did not need any changes.
 
-### Segurança
+### Security
 
-- A janela roda com `sandbox`, `contextIsolation` e sem `nodeIntegration`: a página não tem acesso ao Node nem ao `ipcRenderer`.
-- O IPC só responde à página do próprio app. A navegação para outras origens é bloqueada, e links `https://` abrem no navegador padrão.
-- O token é salvo com `safeStorage` (DPAPI no Windows, Keychain no macOS, libsecret no Linux). Sem um chaveiro disponível (ex.: Linux sem gnome-keyring/kwallet), a sessão vale só enquanto o app estiver aberto.
-- O app abre uma única instância por computador.
+- The window runs with `sandbox`, `contextIsolation` and without `nodeIntegration`: the page has no access to Node or to `ipcRenderer`.
+- IPC only answers the app's own page. Navigation to other origins is blocked, and `https://` links open in the default browser.
+- The token is saved with `safeStorage` (DPAPI on Windows, Keychain on macOS, libsecret on Linux). Without an available keyring (e.g. Linux without gnome-keyring/kwallet), the session only lasts while the app is open.
+- The app opens a single instance per computer.
 
-### Caixa e NFC-e
+### Cash register and NFC-e
 
-Ao entrar sem caixa aberto, o app oferece abrir um (com o troco inicial). A barra no topo mostra o caixa aberto, as vendas e o dinheiro esperado na gaveta, com os botões de sangria, suprimento e fechamento; o fechamento pede o dinheiro contado e mostra a sobra ou a falta. São as mesmas rotas do web (`/api/cash-registers`), então um caixa aberto no desktop aparece no painel e vice-versa.
+When signing in with no open cash register, the app offers to open one (with the starting change). The bar at the top shows the open cash register, the sales and the cash expected in the drawer, with the withdrawal, deposit and closing buttons; closing asks for the counted cash and shows the surplus or shortage. These are the same routes as the web app (`/api/cash-registers`), so a cash register opened on the desktop shows up in the dashboard and vice versa.
 
-Depois de cada venda, o botão "Emitir NFC-e" emite a nota da venda; com a nota autorizada, o cupom impresso (F8) sai com número, chave de acesso e protocolo. Cancelamento e consulta de nota em processamento ficam no painel web, em Pedidos.
+After each sale, the "Emitir NFC-e" (Issue NFC-e) button issues the sale's invoice; once the invoice is authorized, the printed receipt (F8) includes the number, access key and protocol. Cancelling and checking an invoice that is still processing are done in the web dashboard, under Pedidos (Orders).
 
-### Próximos passos
+### Next steps
 
-- Impressão do cupom na impressora térmica (ESC/POS) e abertura da gaveta
-- Modo offline: registrar vendas sem internet (SQLite) e sincronizar depois
+- Printing the receipt on a thermal printer (ESC/POS) and opening the cash drawer
+- Offline mode: recording sales without internet (SQLite) and syncing later
 
 by caiothedev<br />
 #desktop

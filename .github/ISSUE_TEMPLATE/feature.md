@@ -1,11 +1,11 @@
 ---
-name: Funcionalidade
-about: Sugira uma nova funcionalidade ou melhoria
+name: Funcionalidade / Feature
+about: Sugira uma nova funcionalidade ou melhoria / Suggest a new feature or improvement
 labels: enhancement
 ---
 
-**Problema / motivação**
+**Problema / Motivação - Problem / Motivation**
 
-**Proposta**
+**Proposta / Proposal**
 
-**Alternativas consideradas**
+**Alternativas consideradas - Alternatives considered**

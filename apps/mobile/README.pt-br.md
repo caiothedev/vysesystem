@@ -37,7 +37,7 @@ A API confere todas as permissões de novo; o app só esconde o que a função n
 
 - `src/app/_layout.tsx`: layout raiz (fontes, TanStack Query, sessão e o Stack protegido)
 - `src/app/login.tsx`, `src/app/(tabs)/` e `src/app/orders/[id].tsx`: telas
-- `src/components/ui.tsx`: os componentes que seguem o `DESIGN.md` (paleta escura, Geologica, cantos de 15px, bordas de 2px)
+- `src/components/ui.tsx`: os componentes que seguem o [`DESIGN`](../../DESIGN.pt-br.md) (paleta escura, Geologica, cantos de 15px, bordas de 2px)
 - `src/lib/`: tema, transporte da API, token de sessão, formatadores e permissões
 - `babel.config.js` e `metro.config.js`: ajustes do monorepo (o expo-router fica no `node_modules` do app e o React é fixado na versão do app)
 - `assets/images/`: ícone e splash

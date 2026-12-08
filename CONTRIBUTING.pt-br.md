@@ -86,8 +86,8 @@ packages/api-client  @vysesystem/api-client: chamadas HTTP à API, usadas pelo w
   npx expo install <pacote>   # dentro de apps/mobile, para manter versões compatíveis com o Expo
   ```
 
-- No app desktop, veja a organização em [`apps/desktop/README.md`](./apps/desktop/README.md): o processo principal (`src/main`) é o único que fala com a rede e o sistema; a página (`src/renderer`) só acessa o que o preload expõe em `window.vyse`.
-- No app web, siga a organização de `apps/web/src` descrita em [`apps/web/README.md`](./apps/web/README.md): componentes em `_components/<Área>Ui/`, hooks em `_hooks/use-*.ts`, utilitários em `_lib/`.
+- No app desktop, veja a organização em [`apps/desktop/README.pt-br.md`](./apps/desktop/README.pt-br.md): o processo principal (`src/main`) é o único que fala com a rede e o sistema; a página (`src/renderer`) só acessa o que o preload expõe em `window.vyse`.
+- No app web, siga a organização de `apps/web/src` descrita em [`apps/web/README.pt-br.md`](./apps/web/README.pt-br.md): componentes em `_components/<Área>Ui/`, hooks em `_hooks/use-*.ts`, utilitários em `_lib/`.
 - **Banco de dados:** o schema fica em `apps/web/prisma/schema.prisma`. Ao alterá-lo, gere a migração com `npm run db:migrate --workspace=vysesystem-web -- --name <descricao>` e commite a pasta `apps/web/prisma/migrations/`. O acesso ao banco fica nas rotas de `app/api` (via `getDb()` de `_lib/db.ts`, sempre filtrando pela empresa ativa e conferindo o papel com `requireAccess("<permissão>")`, de `_lib/api.ts`), as validações em `@vysesystem/schemas`, a conversão dos modelos do Prisma em `_lib/serializers.ts`, as chamadas HTTP do front em `@vysesystem/api-client` e os hooks do TanStack Query em `_hooks/use-*.ts`.
 
 ## Fluxo de trabalho

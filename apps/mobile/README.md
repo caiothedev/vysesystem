@@ -37,7 +37,7 @@ The API checks every permission again; the app only hides what the role cannot s
 
 - `src/app/_layout.tsx`: root layout (fonts, TanStack Query, session and the guarded Stack)
 - `src/app/login.tsx`, `src/app/(tabs)/` and `src/app/orders/[id].tsx`: screens
-- `src/components/ui.tsx`: the components that follow `DESIGN.md` (dark palette, Geologica, 15px corners, 2px borders)
+- `src/components/ui.tsx`: the components that follow [`DESIGN`](../../DESIGN.en.md) (dark palette, Geologica, 15px corners, 2px borders)
 - `src/lib/`: theme, API transport, session token, formatters and permissions
 - `babel.config.js` and `metro.config.js`: monorepo adjustments (expo-router lives in the app's `node_modules` and React is pinned to the app's version)
 - `assets/images/`: icon and splash
