@@ -2,6 +2,7 @@
   "name": "vysesystem-web",
   "version": "0.1.0",
   "private": true,
+  "description": "Aplicativo web (Next.js) do Vysesystem para o caixa. - Vysesystem web application (Next.js) for the point of sale.",
   "scripts": {
     "dev": "next dev",
     "build": "prisma generate && next build",

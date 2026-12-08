@@ -2,7 +2,7 @@
   "name": "vysesystem",
   "version": "0.1.0",
   "private": true,
-  "description": "PDV (Ponto de Venda): monorepo com apps web (Next.js), desktop (Electron) e mobile (Expo)",
+  "description": "PDV (Ponto de Venda): monorepo com apps web (Next.js), desktop (Electron) e mobile (Expo). - POS (Point of Sale): monorepo containing web (Next.js), desktop (Electron), and mobile (Expo) applications.",
   "workspaces": [
     "apps/*",
     "packages/*"

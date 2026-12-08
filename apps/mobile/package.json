@@ -2,6 +2,7 @@
   "name": "vysesystem-app",
   "main": "expo-router/entry",
   "version": "1.0.0",
+  "description": "Aplicativo mobile (Expo) do Vysesystem para o caixa. - Vysesystem mobile application (Expo) for the point of sale.",
   "scripts": {
     "start": "expo start",
     "reset-project": "node ./scripts/reset-project.js",
