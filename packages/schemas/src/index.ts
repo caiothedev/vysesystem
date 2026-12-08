@@ -51,6 +51,9 @@ export const clientSchema = z.object({
 })
 
 // Mesmo padrão do clientSchema: o PATCH usa .partial() e só altera o que foi enviado
+export const UFS = ["AC", "AL", "AM", "AP", "BA", "CE", "DF", "ES", "GO", "MA", "MG", "MS", "MT", "PA", "PB", "PE", "PI", "PR", "RJ", "RN", "RO", "RR", "RS", "SC", "SE", "SP", "TO"]
+export const TAX_REGIMES = ["SIMPLES_NACIONAL", "SIMPLES_NACIONAL_EXCESSO", "REGIME_NORMAL"] as const
+
 export const companySchema = z.object({
     name: z.string().trim().min(1, "Nome é obrigatório"),
     // Guardado só com os dígitos; vazio é permitido para empresas sem CNPJ cadastrado
@@ -58,6 +61,11 @@ export const companySchema = z.object({
     address: z.string().trim().optional(),
     phone: z.string().trim().optional(),
     status: z.enum(["open", "closed"]).optional(),
+    stateRegistration: z.string().trim().toUpperCase()
+        .transform(v => v === "ISENTO" ? v : v.replace(/\D/g, ""))
+        .refine(v => v.length <= 14, "Inscrição estadual inválida").optional(),
+    uf: z.string().trim().toUpperCase().refine(v => v === "" || UFS.includes(v), "UF inválida").optional(),
+    taxRegime: z.enum(TAX_REGIMES, "Regime tributário inválido").optional(),
 })
 
 export const createCompanySchema = companySchema.pick({ name: true, cnpj: true })
@@ -75,6 +83,11 @@ export const productSchema = z.object({
     unitCost: z.number("Custo unitário inválido").min(0, "Custo unitário não pode ser negativo").transform(toCents),
     quantityInStock: z.number("Estoque inválido").int("Estoque deve ser um número inteiro").min(0, "Estoque não pode ser negativo").optional(),
     weight: z.number("Peso inválido").min(0, "Peso não pode ser negativo").optional(),
+    ncm: z.string().transform(v => v.replace(/\D/g, "")).refine(v => v === "" || v.length === 8, "NCM deve ter 8 dígitos").optional(),
+    cfop: z.string().regex(/^[1-7]\d{3}$/, "CFOP deve ter 4 dígitos").optional(),
+    icmsSituation: z.string().regex(/^\d{2,3}$/, "CST/CSOSN inválido").optional(),
+    icmsOrigin: z.number("Origem inválida").int().min(0, "Origem inválida").max(8, "Origem inválida").optional(),
+    unit: z.string().trim().toUpperCase().min(1, "Unidade é obrigatória").max(6, "Unidade deve ter até 6 letras").optional(),
 })
 
 export const employeeSchema = z.object({
@@ -212,6 +225,13 @@ export const closeCashRegisterSchema = z.object({
     notes: optionalNote,
 })
 
+// NFC-e: a SEFAZ exige justificativa de 15 a 255 caracteres para o cancelamento
+export const cancelInvoiceSchema = z.object({
+    justification: z.string().trim()
+        .min(15, "A justificativa deve ter pelo menos 15 caracteres")
+        .max(255, "A justificativa deve ter até 255 caracteres"),
+})
+
 export type ClientInput = z.input<typeof clientSchema>
 export type CompanyInput = z.input<typeof companySchema>
 export type CreateCompanyInput = z.input<typeof createCompanySchema>
@@ -229,5 +249,6 @@ export type CreatePurchaseInput = z.input<typeof createPurchaseSchema>
 export type OpenCashRegisterInput = z.input<typeof openCashRegisterSchema>
 export type CashMovementInput = z.input<typeof cashMovementSchema>
 export type CloseCashRegisterInput = z.input<typeof closeCashRegisterSchema>
+export type CancelInvoiceInput = z.input<typeof cancelInvoiceSchema>
 
 export * from "./payments"

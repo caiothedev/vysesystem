@@ -1,5 +1,6 @@
 import "server-only"
-import { Client, Company, Employee, Product, Sale, Supplier } from "@vysesystem/types"
+import { Client, Company, Employee, Invoice, Product, Sale, Supplier } from "@vysesystem/types"
+import { cancellableUntil } from "@/_lib/invoices/rules"
 import type { Prisma } from "@/generated/prisma/client"
 
 // Converte os modelos do Prisma (Decimal, null) para os tipos compartilhados de @vysesystem/types
@@ -13,6 +14,9 @@ export function toCompany(company: Prisma.CompanyModel): Company {
         address: company.address,
         phone: company.phone,
         status: company.status,
+        stateRegistration: company.stateRegistration,
+        uf: company.uf,
+        taxRegime: company.taxRegime,
         createdAt: company.createdAt.toISOString(),
     }
 }
@@ -40,6 +44,11 @@ export function toProduct(product: Prisma.ProductModel): Product {
         unitCost: Number(product.unitCost),
         quantityInStock: product.quantityInStock,
         weight: Number(product.weight),
+        ncm: product.ncm,
+        cfop: product.cfop,
+        icmsSituation: product.icmsSituation,
+        icmsOrigin: product.icmsOrigin,
+        unit: product.unit,
         createdAt: product.createdAt,
     }
 }
@@ -73,7 +82,33 @@ export const saleInclude = {
     returns: { include: { items: true }, orderBy: { createdAt: "asc" } },
     cashier: { select: { name: true } },
     customer: { select: { name: true } },
+    invoice: true,
 } satisfies Prisma.SaleInclude
+
+export function toInvoice(invoice: Prisma.InvoiceModel): Invoice {
+    const until = cancellableUntil(invoice)
+    return {
+        id: invoice.id,
+        saleId: invoice.saleId,
+        provider: invoice.provider,
+        environment: invoice.environment,
+        status: invoice.status,
+        attempts: invoice.attempts,
+        number: invoice.number ?? undefined,
+        series: invoice.series ?? undefined,
+        accessKey: invoice.accessKey ?? undefined,
+        protocol: invoice.protocol ?? undefined,
+        xmlUrl: invoice.xmlUrl ?? undefined,
+        danfeUrl: invoice.danfeUrl ?? undefined,
+        qrCodeUrl: invoice.qrCodeUrl ?? undefined,
+        message: invoice.message ?? undefined,
+        cancelReason: invoice.cancelReason ?? undefined,
+        authorizedAt: invoice.authorizedAt?.toISOString(),
+        cancelledAt: invoice.cancelledAt?.toISOString(),
+        createdAt: invoice.createdAt.toISOString(),
+        cancellableUntil: until?.toISOString(),
+    }
+}
 
 type SaleWithRelations = Prisma.SaleGetPayload<{ include: typeof saleInclude }>
 
@@ -120,5 +155,6 @@ export function toSale(sale: SaleWithRelations): Sale {
             total: Number(item.total),
             returnedQuantity: item.returnedQuantity,
         })),
+        invoice: sale.invoice ? toInvoice(sale.invoice) : undefined,
     }
 }

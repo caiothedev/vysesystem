@@ -8,6 +8,7 @@ import { formatCurrency, formatDateTime } from "@/_lib/format"
 import { useCan } from "@/_hooks/use-permission"
 import { useUpdateSaleStatus } from "@/_hooks/use-sales"
 import Modal from "@/_components/Modals/Modal"
+import InvoicePanel from "@/_components/OrdersUi/InvoicePanel"
 
 export const saleStatusLabels: Record<SaleStatus, string> = {
     PENDING: "Pendente",
@@ -59,7 +60,8 @@ export default function ModalSaleDetails({ sale, onClose, onReturn, onChanged }:
     }
 
     const returnedAll = sale?.items.every(item => (item.returnedQuantity ?? 0) >= item.quantity) ?? true
-    const showCancel = sale && canCancel && sale.status !== "CANCELLED" && sale.refundedTotal === 0
+    const hasActiveInvoice = sale?.invoice?.status === "AUTHORIZED" || sale?.invoice?.status === "PROCESSING"
+    const showCancel = sale && canCancel && sale.status !== "CANCELLED" && sale.refundedTotal === 0 && !hasActiveInvoice
 
     return (
         <Modal open={sale !== null} title={sale ? `Venda #${sale.number ?? "-"}` : "Venda"} onClose={onClose} locked={updateStatus.isPending} className="max-w-xl">
@@ -123,6 +125,7 @@ export default function ModalSaleDetails({ sale, onClose, onReturn, onChanged }:
                             ))}
                         </div>
                     )}
+                    <InvoicePanel sale={sale} onChange={(invoice) => onChanged({ ...sale, invoice })} />
                     <div className="flex flex-row flex-wrap justify-end gap-3 pt-1">
                         <a href={`/receipt/${sale.id}`} target="_blank" rel="noopener" className="bg-transparent hover:bg-[var(--foreground)] px-4 py-2 rounded-[15px] transition-fast">
                             Imprimir cupom

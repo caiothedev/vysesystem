@@ -1,5 +1,5 @@
 import "server-only"
-import { cookies } from "next/headers"
+import { cookies, headers } from "next/headers"
 import { NextResponse } from "next/server"
 import { z } from "zod"
 import type { MemberRole, PublicUser } from "@vysesystem/types"
@@ -32,10 +32,19 @@ export async function parseBody<T extends z.ZodType>(req: Request, schema: T): P
     return schema.parse(await req.json())
 }
 
+// Token da sessão: o cookie httpOnly (navegador e desktop) ou o cabeçalho Authorization: Bearer (app mobile,
+// onde cookies não são confiáveis). O Bearer não é enviado sozinho pelo navegador, então não abre brecha de CSRF
+export async function getSessionToken(): Promise<string | undefined> {
+    const cookie = (await cookies()).get(SESSION_COOKIE)?.value
+    if (cookie) return cookie
+    const authorization = (await headers()).get("authorization")
+    const match = authorization?.match(/^Bearer\s+(\S+)$/i)
+    return match?.[1]
+}
+
 // Usuário logado, ou 401
 export async function requireUser(): Promise<PublicUser> {
-    const cookieStore = await cookies()
-    const user = await getUserFromSession(cookieStore.get(SESSION_COOKIE)?.value)
+    const user = await getUserFromSession(await getSessionToken())
     if (!user) throw new HttpError("Não autenticado", 401)
     return user
 }

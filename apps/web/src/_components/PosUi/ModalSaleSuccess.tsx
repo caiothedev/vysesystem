@@ -4,6 +4,7 @@ import Link from "next/link"
 import { Sale } from "@vysesystem/types"
 import { paymentMethodLabel } from "@/_lib/constants"
 import { formatCurrency } from "@/_lib/format"
+import InvoicePanel from "@/_components/OrdersUi/InvoicePanel"
 
 interface ModalSaleSuccessProps {
     sale: Sale | null
@@ -56,14 +57,15 @@ export default function ModalSaleSuccess({ sale, onClose }: ModalSaleSuccessProp
                                 </div>
                             )}
                         </div>
+                        {!isPending && <InvoicePanel sale={sale} />}
                         <div className="flex justify-end gap-3">
-                            <Link href="/dashboard/orders" className="bg-transparent hover:bg-[var(--foreground)] px-4 py-2 rounded-[15px] transition-fast">
+                            <Link href="/dashboard/orders" className="whitespace-nowrap bg-transparent hover:bg-[var(--foreground)] px-4 py-2 rounded-[15px] transition-fast">
                                 Ver pedidos
                             </Link>
-                            <a href={`/receipt/${sale.id}`} target="_blank" rel="noopener" className="bg-transparent hover:bg-[var(--foreground)] px-4 py-2 rounded-[15px] transition-fast">
+                            <a href={`/receipt/${sale.id}`} target="_blank" rel="noopener" className="whitespace-nowrap bg-transparent hover:bg-[var(--foreground)] px-4 py-2 rounded-[15px] transition-fast">
                                 Imprimir cupom
                             </a>
-                            <button type="button" autoFocus onClick={onClose} className="bg-[var(--foreground)] hover:bg-[var(--middleground)] px-4 py-2 rounded-[15px] transition-fast cursor-pointer">
+                            <button type="button" autoFocus onClick={onClose} className="whitespace-nowrap bg-[var(--foreground)] hover:bg-[var(--middleground)] px-4 py-2 rounded-[15px] transition-fast cursor-pointer">
                                 Nova venda
                             </button>
                         </div>

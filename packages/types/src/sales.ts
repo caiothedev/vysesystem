@@ -1,3 +1,5 @@
+import type { Invoice } from "./invoices"
+
 export type Sale = {
     id: string
     number?: number
@@ -17,6 +19,7 @@ export type Sale = {
     items: SaleItem[]
     status: SaleStatus
     createdAt: Date
+    invoice?: Invoice
 }
 
 export type SaleItem = {

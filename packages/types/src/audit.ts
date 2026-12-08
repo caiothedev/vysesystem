@@ -12,6 +12,8 @@ export type AuditAction =
     | "MEMBER_ADDED"
     | "MEMBER_ROLE_CHANGED"
     | "MEMBER_REMOVED"
+    | "INVOICE_AUTHORIZED"
+    | "INVOICE_CANCELLED"
 
 export type AuditLogEntry = {
     id: string

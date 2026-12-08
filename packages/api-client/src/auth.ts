@@ -9,6 +9,16 @@ export function login(username: string, password: string) {
     })
 }
 
+export type TokenSession = { token: string, expiresAt: string, user: PublicUser }
+
+// Login dos apps nativos: o token volta no corpo e vai nas próximas requisições em Authorization: Bearer
+export function loginWithToken(username: string, password: string) {
+    return request<TokenSession>("/api/auth/token", {
+        method: "POST",
+        body: JSON.stringify({ username, password }),
+    })
+}
+
 export function logout() {
     return request<{ success: boolean }>("/api/auth/logout", { method: "POST" })
 }

@@ -34,11 +34,15 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         if (status === "CANCELLED" && !can(ctx.role, "sales.cancel")) throw new HttpError(FORBIDDEN, 403)
 
         const sale = await getDb().$transaction(async (tx) => {
-            const current = await tx.sale.findFirst({ where: { id, companyId }, include: { items: true } })
+            const current = await tx.sale.findFirst({ where: { id, companyId }, include: { items: true, invoice: true } })
             if (!current) throw new HttpError("Venda não encontrada", 404)
             if (current.status === status) return tx.sale.findUniqueOrThrow({ where: { id }, include: saleInclude })
 
             if (!canChangeSaleStatus(current.status, status)) throw new HttpError("Não é possível alterar o status desta venda", 409)
+
+            if (status === "CANCELLED" && (current.invoice?.status === "AUTHORIZED" || current.invoice?.status === "PROCESSING")) {
+                throw new HttpError("Esta venda tem NFC-e. Cancele a NFC-e antes de cancelar a venda.", 409)
+            }
 
             if (status === "CANCELLED" && Number(current.refundedTotal) > 0) {
                 throw new HttpError("Venda com devolução não pode ser cancelada. Devolva os itens restantes.", 409)

@@ -49,6 +49,10 @@ model Company {
     address             String        @default("")
     phone               String        @default("")
     status              CompanyStatus @default(open)
+    stateRegistration   String        @default("")
+    uf                  String        @default("")
+    taxRegime           TaxRegime     @default(SIMPLES_NACIONAL)
+    invoiceCounter      Int           @default(0)
     saleCounter         Int           @default(0)
     purchaseCounter     Int           @default(0)
     cashRegisterCounter Int           @default(0)
@@ -66,6 +70,13 @@ model Company {
     cashRegisters       CashRegister[]
     cashMovements       CashMovement[]
     saleReturns         SaleReturn[]
+    invoices            Invoice[]
+}
+
+enum TaxRegime {
+    SIMPLES_NACIONAL
+    SIMPLES_NACIONAL_EXCESSO
+    REGIME_NORMAL
 }
 
 model Membership {
@@ -120,6 +131,11 @@ model Product {
     unitCost        Decimal    @db.Decimal(12, 2)
     quantityInStock Int        @default(0)
     weight          Decimal    @default(0) @db.Decimal(10, 3)
+    ncm             String     @default("")
+    cfop            String     @default("5102")
+    icmsSituation   String     @default("102")
+    icmsOrigin      Int        @default(0)
+    unit            String     @default("UN")
     createdAt       DateTime   @default(now())
     saleItems       SaleItem[]
     purchaseItems   PurchaseItem[]
@@ -189,6 +205,7 @@ model Sale {
     stockMovements  StockMovement[]
     payments        SalePayment[]
     returns         SaleReturn[]
+    invoice         Invoice?
 
     @@unique([companyId, number])
     @@index([companyId, createdAt])
@@ -424,4 +441,44 @@ model CashMovement {
 enum CashMovementType {
     WITHDRAWAL
     DEPOSIT
+}
+
+model Invoice {
+    id                 String          @id @default(uuid())
+    companyId          String
+    company            Company         @relation(fields: [companyId], references: [id], onDelete: Cascade)
+    saleId             String          @unique
+    sale               Sale            @relation(fields: [saleId], references: [id], onDelete: Cascade)
+    provider           String
+    environment        FiscalEnvironment
+    status             InvoiceStatus   @default(PROCESSING)
+    reference          String          @unique
+    attempts           Int             @default(1)
+    number             Int?
+    series             Int?
+    accessKey          String?
+    protocol           String?
+    xmlUrl             String?
+    danfeUrl           String?
+    qrCodeUrl          String?
+    message            String?
+    cancelReason       String?
+    authorizedAt       DateTime?
+    cancelledAt        DateTime?
+    createdAt          DateTime        @default(now())
+    updatedAt          DateTime        @updatedAt
+
+    @@index([companyId, status, createdAt])
+}
+
+enum InvoiceStatus {
+    PROCESSING
+    AUTHORIZED
+    REJECTED
+    CANCELLED
+}
+
+enum FiscalEnvironment {
+    HOMOLOGATION
+    PRODUCTION
 }

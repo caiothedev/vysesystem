@@ -1,14 +1,12 @@
-import { cookies } from "next/headers"
 import { NextResponse } from "next/server"
 import { deleteAccount, getUserFromSession, updateProfile } from "@/_lib/auth"
-import { handleError, parseBody, requireUser } from "@/_lib/api"
+import { getSessionToken, handleError, parseBody, requireUser } from "@/_lib/api"
 import { deleteAccountSchema, updateProfileSchema } from "@/_lib/schemas"
 import { SESSION_COOKIE } from "@/_lib/session"
 
 export async function GET() {
     try {
-        const cookieStore = await cookies()
-        const user = await getUserFromSession(cookieStore.get(SESSION_COOKIE)?.value)
+        const user = await getUserFromSession(await getSessionToken())
 
         if (!user) {
             const response = NextResponse.json({ message: "Não autenticado" }, { status: 401 })

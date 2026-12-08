@@ -24,23 +24,23 @@ export default function Login() {
         <main className="flex h-full items-center justify-center">
             <form
                 onSubmit={handleSubmit(data => signIn.mutate(data))}
-                className="flex w-[420px] flex-col gap-5 rounded-2xl border border-foreground bg-second-background p-10"
+                className="flex w-[420px] flex-col gap-5 rounded-2xl border-2 border-foreground bg-second-background p-10"
             >
                 <img src={logo} alt="Vysesystem" className="mx-auto h-16" />
                 <h1 className="text-center text-2xl">Entrar no caixa</h1>
                 <label className="flex flex-col gap-1.5">
                     <span className="text-sm text-sub-text">Usuário</span>
-                    <input {...register("username")} autoFocus className="rounded-lg border border-middleground bg-background px-3 py-2.5 outline-none focus:border-text-head" />
+                    <input {...register("username")} autoFocus className="rounded-[15px] border-2 border-foreground bg-transparent px-3 py-2 outline-none transition-all duration-150 focus:border-middleground" />
                 </label>
                 <label className="flex flex-col gap-1.5">
                     <span className="text-sm text-sub-text">Senha</span>
-                    <input {...register("password")} type="password" className="rounded-lg border border-middleground bg-background px-3 py-2.5 outline-none focus:border-text-head" />
+                    <input {...register("password")} type="password" className="rounded-[15px] border-2 border-foreground bg-transparent px-3 py-2 outline-none transition-all duration-150 focus:border-middleground" />
                 </label>
                 {error && <span role="alert" className="text-sm text-red-400">{error}</span>}
                 <button
                     type="submit"
                     disabled={signIn.isPending}
-                    className="rounded-lg bg-text-head py-2.5 font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-60"
+                    className="rounded-[15px] bg-text-head py-2.5 font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-60"
                 >
                     {signIn.isPending ? "Entrando..." : "Entrar"}
                 </button>

@@ -74,6 +74,7 @@ All environment variables of the monorepo live in a single `.env` file at the re
 - `REDIS_URL` (optional): Redis for rate limiting the API routes; without it, the limit is kept in the process memory.
 - `APP_URL`: public URL of the app, used in the password recovery link (required in production; in development the request origin is used).
 - `RESEND_API_KEY` and `MAIL_FROM`: sending e-mails through [Resend](https://resend.com). `MAIL_FROM` must belong to a domain verified in Resend (e.g. `Vysesystem <nao-responda@seudominio.com.br>`).
+- `FISCAL_PROVIDER`, `FOCUS_NFE_TOKEN` and `FOCUS_NFE_ENVIRONMENT`: NFC-e issuing (see below).
 
 **Password recovery:** `/forgot-password` generates a link with a single-use token valid for 30 minutes. The e-mail is sent through Resend when `RESEND_API_KEY` and `MAIL_FROM` are set (see `apps/web/src/_lib/mail.ts`). Without them, in development the link shows up in the `npm run dev` terminal, and in production nothing is sent.
 
@@ -86,6 +87,16 @@ npm run db:seed --workspace=vysesystem-web      # demo data
 
 Then just sign in with the user `caio` and the password `12345678`.  New accounts created at `/register` get their own company right away, as its owner (password with at least 8 characters).
 
+### NFC-e (consumer electronic invoice)
+
+Completed sales can get an NFC-e (model 65) from the order details, from the "Venda concluída" dialog in the POS and from the desktop cash register. It needs the company's fiscal data (CNPJ, state registration, UF and tax regime, in the company settings) and each product's NCM, CFOP and ICMS situation (in the product form, under "Tributação"); the API lists what is missing before sending anything.
+
+- **Provider:** with `FISCAL_PROVIDER` empty (or `simulado`), invoices are simulated: authorized on the spot with an access key in the official format, in the homologation environment, with no fiscal value. Production refuses to run without an explicit provider. With `FISCAL_PROVIDER=focusnfe`, invoices go through the [Focus NFe](https://focusnfe.com.br) API using `FOCUS_NFE_TOKEN`; `FOCUS_NFE_ENVIRONMENT=producao` switches from homologation to production. The digital certificate, the CSC and the numbering are set up in the Focus panel.
+- **Rules:** one NFC-e per sale; a rejected attempt can be sent again; an invoice left "processing" (provider timeout) is resolved with "Consultar situação". Cancelling requires a 15–255 character justification and is allowed for 30 minutes after authorization. A sale with an authorized NFC-e can only be cancelled after its invoice.
+- **Not covered yet:** contingency (offline) issuing, ICMS with highlighted tax (only CSOSN 102/103/300/400/500 and CST 40/41/60), return invoices (NF-e) for item returns, and the official QR Code on the printed receipt (the provider's DANFE has it). The Focus integration follows its public documentation but was only tested against recorded responses, not the live API.
+
+The code lives in `apps/web/src/_lib/invoices/` (rules, providers and service) and the routes in `apps/web/src/app/api/sales/[id]/invoice/`.
+
 ### Roles
 
 Each member of a company has a role, checked on every API route (the full table is in `apps/web/src/_lib/permissions.ts`):
@@ -93,8 +104,8 @@ Each member of a company has a role, checked on every API route (the full table 
 | Role | Can |
 | --- | --- |
 | `OWNER` (owner) | Everything, including editing the company and managing its members (`/api/company/members`) |
-| `MANAGER` (manager) | Products, stock, goods receipts, suppliers, employees (with salary), cancelling sales, item returns, reports, audit log and everyone's cash registers |
-| `CASHIER` (cashier) | Selling, completing pending sales, registering and editing clients, viewing products and employees (without salary) and operating their own cash register |
+| `MANAGER` (manager) | Products, stock, goods receipts, suppliers, employees (with salary), cancelling sales and NFC-e, item returns, reports, audit log and everyone's cash registers |
+| `CASHIER` (cashier) | Selling, issuing the NFC-e, completing pending sales, registering and editing clients, viewing products and employees (without salary) and operating their own cash register |
 
 Databases that existed before roles: in the migration, every member becomes `OWNER` (before, everyone could do everything). The `20261207000000_roles_stock_cash` migration also renumbers sales per company, in chronological order.
 

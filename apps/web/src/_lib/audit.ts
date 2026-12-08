@@ -17,6 +17,8 @@ export const AUDIT_ACTIONS: readonly AuditAction[] = [
     "MEMBER_ADDED",
     "MEMBER_ROLE_CHANGED",
     "MEMBER_REMOVED",
+    "INVOICE_AUTHORIZED",
+    "INVOICE_CANCELLED",
 ]
 
 type AuditInput = {

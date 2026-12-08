@@ -289,7 +289,7 @@ Watch out:
 
 Things the current code does inconsistently and that are worth aligning when the screen is touched:
 
-1. **Desktop vs. web:** the desktop app uses `border` (1px) and `rounded-lg`/`rounded-xl`, while the web app uses `border-2` and `rounded-[15px]`. The reference standard is the web one.
+1. **Desktop vs. web:** the cash register screens (login, checkout and the cash register bar and dialogs) now follow the web standard (`border-2`, `rounded-[15px]`). The desktop still has no `.transition-fast`/`.transition-normal` utilities and uses Tailwind's `duration-150`/`duration-300` instead.
 2. **Mobile (Expo)** doesn't apply the palette or the Geologica font yet.
 
 by caiothedev<br />

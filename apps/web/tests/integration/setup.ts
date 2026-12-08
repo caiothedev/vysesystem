@@ -1,6 +1,6 @@
 import { afterAll, beforeEach, vi } from "vitest"
 import { getDb } from "@/_lib/db"
-import { cookieJar } from "./cookies"
+import { cookieJar, headerJar } from "./cookies"
 
 // Os testes apagam todas as tabelas: só rodam num banco cujo nome termine em "_test"
 const databaseName = new URL(process.env.DATABASE_URL ?? "postgresql://localhost/").pathname.slice(1)
@@ -16,12 +16,14 @@ vi.mock("next/headers", () => ({
             return value === undefined ? undefined : { name, value }
         },
     }),
+    headers: async () => new Headers([...headerJar.entries()]),
 }))
 
 beforeEach(async () => {
     cookieJar.clear()
+    headerJar.clear()
     await getDb().$executeRawUnsafe(`
-        TRUNCATE "AuditLog", "StockMovement", "CashMovement", "CashRegister", "PurchaseItem", "Purchase",
+        TRUNCATE "Invoice", "AuditLog", "StockMovement", "CashMovement", "CashRegister", "PurchaseItem", "Purchase",
             "SaleItem", "Sale", "Product", "Client", "Employee", "Supplier",
             "PasswordResetToken", "Membership", "User", "Company" CASCADE
     `)

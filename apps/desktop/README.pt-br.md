@@ -71,6 +71,12 @@ Assim o token nunca chega ao JavaScript da página (o mesmo papel do cookie `htt
 - O token é salvo com `safeStorage` (DPAPI no Windows, Keychain no macOS, libsecret no Linux). Sem um chaveiro disponível (ex.: Linux sem gnome-keyring/kwallet), a sessão vale só enquanto o app estiver aberto.
 - O app abre uma única instância por computador.
 
+### Caixa e NFC-e
+
+Ao entrar sem caixa aberto, o app oferece abrir um (com o troco inicial). A barra no topo mostra o caixa aberto, as vendas e o dinheiro esperado na gaveta, com os botões de sangria, suprimento e fechamento; o fechamento pede o dinheiro contado e mostra a sobra ou a falta. São as mesmas rotas do web (`/api/cash-registers`), então um caixa aberto no desktop aparece no painel e vice-versa.
+
+Depois de cada venda, o botão "Emitir NFC-e" emite a nota da venda; com a nota autorizada, o cupom impresso (F8) sai com número, chave de acesso e protocolo. Cancelamento e consulta de nota em processamento ficam no painel web, em Pedidos.
+
 ### Próximos passos
 
 - Impressão do cupom na impressora térmica (ESC/POS) e abertura da gaveta

@@ -13,8 +13,11 @@ function Line({ label, value, strong }: { label: string, value: string, strong?:
 
 const Divider = () => <div style={{ borderTop: "1px dashed black", margin: "6px 0" }} />
 
-// Cupom não fiscal em bobina de 80 mm. Fica fora do #root e só aparece na impressão (veja styles.css)
+// Cupom em bobina de 80 mm. Fica fora do #root e só aparece na impressão
+// Com NFC-e autorizada, traz número, chave e protocolo; o DANFE oficial, com QR Code, é o do provedor de emissão
 export default function Receipt({ sale, company }: { sale: Sale, company?: Company }) {
+    const invoice = sale.invoice?.status === "AUTHORIZED" ? sale.invoice : undefined
+
     return createPortal(
         <article className="print-only" style={{ width: "72mm", padding: "3mm", color: "black", background: "white", fontFamily: "monospace", fontSize: 12 }}>
             <header style={{ textAlign: "center" }}>
@@ -23,7 +26,12 @@ export default function Receipt({ sale, company }: { sale: Sale, company?: Compa
                 {company?.address && <div>{company.address}</div>}
             </header>
             <Divider />
-            <div style={{ textAlign: "center", fontWeight: 600 }}>CUPOM NÃO FISCAL</div>
+            <div style={{ textAlign: "center", fontWeight: 600 }}>
+                {invoice ? "DOCUMENTO AUXILIAR DA NOTA FISCAL DE CONSUMIDOR ELETRÔNICA" : "CUPOM NÃO FISCAL"}
+            </div>
+            {invoice?.environment === "HOMOLOGATION" && (
+                <div style={{ textAlign: "center", fontWeight: 600 }}>EMITIDA EM AMBIENTE DE HOMOLOGAÇÃO - SEM VALOR FISCAL</div>
+            )}
             <Line label={`Venda nº ${sale.number ?? "-"}`} value={formatDateTime(sale.createdAt)} />
             <Divider />
             {sale.items.map((item, index) => (
@@ -41,6 +49,17 @@ export default function Receipt({ sale, company }: { sale: Sale, company?: Compa
                 <Line key={payment.method} label={paymentMethodLabel(payment.method)} value={formatCurrency(payment.amount + (payment.method === "MONEY" ? sale.change : 0))} />
             ))}
             {sale.change > 0 && <Line label="Troco" value={formatCurrency(sale.change)} />}
+            {invoice && (
+                <>
+                    <Divider />
+                    <div style={{ textAlign: "center", wordBreak: "break-all" }}>
+                        <div>NFC-e nº {invoice.number ?? "-"} Série {invoice.series ?? "-"}</div>
+                        {invoice.protocol && <div>Protocolo de autorização: {invoice.protocol}</div>}
+                        {invoice.accessKey && <div>Chave de acesso: {invoice.accessKey.replace(/(\d{4})(?=\d)/g, "$1 ")}</div>}
+                        {invoice.qrCodeUrl && <div>{invoice.qrCodeUrl}</div>}
+                    </div>
+                </>
+            )}
             <Divider />
             <footer style={{ textAlign: "center" }}>Obrigado pela preferência!</footer>
         </article>,

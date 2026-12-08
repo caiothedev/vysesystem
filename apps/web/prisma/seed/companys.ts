@@ -9,6 +9,9 @@ export const companys: Company[] = [
         address: "Av. Principal, 123 - Stiep, Salvador - BA",
         phone: "+55 73 98232-7837",
         status: "open",
+        stateRegistration: "123456789",
+        uf: "BA",
+        taxRegime: "SIMPLES_NACIONAL",
         createdAt: "2025-06-25T00:00:00"
     },
     {
@@ -19,6 +22,9 @@ export const companys: Company[] = [
         address: "Rua das Flores, 120 - Centro, Ilhéus - BA",
         phone: "+55 73 99812-4410",
         status: "open",
+        stateRegistration: "",
+        uf: "BA",
+        taxRegime: "SIMPLES_NACIONAL",
         createdAt: "2025-02-10T00:00:00"
     },
     {
@@ -29,6 +35,9 @@ export const companys: Company[] = [
         address: "Av. Brasil, 845 - Jardim América, Itabuna - BA",
         phone: "+55 73 98745-2231",
         status: "closed",
+        stateRegistration: "",
+        uf: "BA",
+        taxRegime: "SIMPLES_NACIONAL",
         createdAt: "2025-04-22T00:00:00"
     },
 ]

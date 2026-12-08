@@ -289,7 +289,7 @@ Atenção:
 
 Coisas que o código atual faz de forma inconsistente e que valem alinhar quando a tela for mexida:
 
-1. **Desktop vs. web:** o app desktop usa `border` (1px) e `rounded-lg`/`rounded-xl`, enquanto o web usa `border-2` e `rounded-[15px]`. O padrão de referência é o do web.
+1. **Desktop vs. web:** as telas do caixa (login, venda e a barra e os modais do caixa) agora seguem o padrão do web (`border-2`, `rounded-[15px]`). O desktop ainda não tem os utilitários `.transition-fast`/`.transition-normal` e usa `duration-150`/`duration-300` do Tailwind no lugar.
 2. **Mobile (Expo)** ainda não aplica a paleta nem a fonte Geologica.
 
 by caiothedev<br />

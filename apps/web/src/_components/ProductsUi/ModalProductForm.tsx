@@ -23,9 +23,30 @@ type ProductForm = {
     unitCost: string
     quantityInStock: string
     weight: string
+    ncm: string
+    cfop: string
+    icmsSituation: string
+    icmsOrigin: string
+    unit: string
 }
 
-const EMPTY: ProductForm = { code: "", name: "", finalPrice: "", unitCost: "", quantityInStock: "", weight: "" }
+const EMPTY: ProductForm = {
+    code: "", name: "", finalPrice: "", unitCost: "", quantityInStock: "", weight: "",
+    ncm: "", cfop: "5102", icmsSituation: "102", icmsOrigin: "0", unit: "UN",
+}
+
+// Origem da mercadoria (tabela da SEFAZ); as mais comuns no varejo
+const ICMS_ORIGINS = [
+    { value: "0", label: "0 - Nacional" },
+    { value: "1", label: "1 - Estrangeira (importação direta)" },
+    { value: "2", label: "2 - Estrangeira (mercado interno)" },
+    { value: "3", label: "3 - Nacional, importado de 40% a 70%" },
+    { value: "4", label: "4 - Nacional, processo produtivo básico" },
+    { value: "5", label: "5 - Nacional, importado até 40%" },
+    { value: "6", label: "6 - Estrangeira sem similar (importação direta)" },
+    { value: "7", label: "7 - Estrangeira sem similar (mercado interno)" },
+    { value: "8", label: "8 - Nacional, importado acima de 70%" },
+]
 
 function toForm(product: Product | null): ProductForm {
     if (!product) return EMPTY
@@ -36,6 +57,11 @@ function toForm(product: Product | null): ProductForm {
         unitCost: String(product.unitCost),
         quantityInStock: String(product.quantityInStock),
         weight: product.weight ? String(product.weight) : "",
+        ncm: product.ncm,
+        cfop: product.cfop,
+        icmsSituation: product.icmsSituation,
+        icmsOrigin: String(product.icmsOrigin),
+        unit: product.unit,
     }
 }
 
@@ -53,6 +79,11 @@ export default function ModalProductForm({ open, product, isSaving, onClose, onS
             unitCost: toNumber(form.unitCost) as number,
             quantityInStock: isEditing ? undefined : toNumber(form.quantityInStock),
             weight: toNumber(form.weight),
+            ncm: form.ncm,
+            cfop: form.cfop.trim(),
+            icmsSituation: form.icmsSituation.trim(),
+            icmsOrigin: Number(form.icmsOrigin),
+            unit: form.unit,
         }),
     })
 
@@ -114,6 +145,38 @@ export default function ModalProductForm({ open, product, isSaving, onClose, onS
                         <input {...field("weight")} inputMode="decimal" placeholder="0" className={fieldClass} />
                     </FormField>
                 </div>
+                <details className="group flex flex-col gap-3" open={Boolean(errors.ncm || errors.cfop || errors.icmsSituation || errors.unit)}>
+                    <summary className="cursor-pointer list-none text-[14px] text-[var(--sub-text)] hover:text-[var(--text)] transition-fast">
+                        <span className="inline-block transition-normal group-open:rotate-90 mr-2">›</span>
+                        Tributação (NFC-e)
+                    </summary>
+                    <div className="flex flex-col gap-3 pt-3">
+                        <div className="grid grid-cols-[1fr_100px_100px] gap-3">
+                            <FormField label="NCM" error={errors.ncm}>
+                                <input {...field("ncm")} inputMode="numeric" placeholder="8 dígitos" className={fieldClass} />
+                            </FormField>
+                            <FormField label="CFOP" error={errors.cfop}>
+                                <input {...field("cfop")} inputMode="numeric" className={fieldClass} />
+                            </FormField>
+                            <FormField label="Unidade" error={errors.unit}>
+                                <input {...field("unit")} className={fieldClass} />
+                            </FormField>
+                        </div>
+                        <div className="grid grid-cols-[140px_1fr] gap-3">
+                            <FormField label="CSOSN / CST" error={errors.icmsSituation}>
+                                <input {...field("icmsSituation")} inputMode="numeric" className={fieldClass} />
+                            </FormField>
+                            <FormField label="Origem" error={errors.icmsOrigin}>
+                                <select {...field("icmsOrigin")} className={fieldClass}>
+                                    {ICMS_ORIGINS.map(origin => <option key={origin.value} value={origin.value} className="bg-[var(--background)]">{origin.label}</option>)}
+                                </select>
+                            </FormField>
+                        </div>
+                        <span className="text-[13px] text-[var(--sub-text)]">
+                            Simples Nacional: CSOSN 102, 103, 300, 400 ou 500. Regime normal: CST 40, 41 ou 60. Confirme com o seu contador.
+                        </span>
+                    </div>
+                </details>
                 <span className="text-[14px] text-[var(--sub-text)]">
                     Margem: {margin === null ? "-" : <span className={margin < 0 ? "text-red-400" : "text-[var(--text)]"}>{margin.toLocaleString("pt-BR")}%</span>}
                 </span>

@@ -5,7 +5,7 @@ import { Company } from "@vysesystem/types"
 import Avatar from "@/_components/SidebarUi/Avatar"
 import { useActiveCompany } from "@/_contexts/AuthContext"
 import { useUpdateActiveCompany } from "@/_hooks/use-company"
-import type { CompanyInput } from "@/_lib/schemas"
+import { UFS, type CompanyInput } from "@/_lib/schemas"
 
 interface Props {
     open: boolean
@@ -21,7 +21,16 @@ function toForm(company: Company): CompanyForm {
         address: company.address,
         phone: company.phone,
         status: company.status,
+        stateRegistration: company.stateRegistration,
+        uf: company.uf,
+        taxRegime: company.taxRegime,
     }
+}
+
+const TAX_REGIME_LABELS: Record<Company["taxRegime"], string> = {
+    SIMPLES_NACIONAL: "Simples Nacional",
+    SIMPLES_NACIONAL_EXCESSO: "Simples Nacional (excesso de sublimite)",
+    REGIME_NORMAL: "Regime normal (Lucro Presumido ou Real)",
 }
 
 const inputClass = "w-full px-3 py-2 border-2 border-[var(--foreground)] rounded-[15px] outline-none"
@@ -97,6 +106,37 @@ export default function ModalCompanySettings({ open, onClose }: Props) {
                     onChange={e => setForm({ ...form, address: e.target.value })}
                     className={inputClass}
                 />
+                <div className="flex flex-col gap-1 pt-1">
+                    <span className="text-[14px] text-[var(--sub-text)]">Dados fiscais (NFC-e)</span>
+                    <div className="grid grid-cols-[1fr_100px] gap-3">
+                        <input
+                            placeholder="Inscrição estadual"
+                            aria-label="Inscrição estadual"
+                            value={form.stateRegistration}
+                            onChange={e => setForm({ ...form, stateRegistration: e.target.value })}
+                            className={inputClass}
+                        />
+                        <select
+                            aria-label="UF"
+                            value={form.uf}
+                            onChange={e => setForm({ ...form, uf: e.target.value })}
+                            className={inputClass}
+                        >
+                            <option value="" className="bg-[var(--background)]">UF</option>
+                            {UFS.map(uf => <option key={uf} value={uf} className="bg-[var(--background)]">{uf}</option>)}
+                        </select>
+                    </div>
+                </div>
+                <select
+                    aria-label="Regime tributário"
+                    value={form.taxRegime}
+                    onChange={e => setForm({ ...form, taxRegime: e.target.value as Company["taxRegime"] })}
+                    className={inputClass}
+                >
+                    {Object.entries(TAX_REGIME_LABELS).map(([value, label]) => (
+                        <option key={value} value={value} className="bg-[var(--background)]">{label}</option>
+                    ))}
+                </select>
                 <select
                     value={form.status}
                     onChange={e => setForm({ ...form, status: e.target.value as Company["status"] })}

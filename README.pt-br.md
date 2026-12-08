@@ -74,6 +74,7 @@ Todas as variáveis de ambiente do monorepo ficam num único `.env` na raiz do r
 - `REDIS_URL` (opcional): Redis para o rate limiting das rotas de API; sem ele, o limite fica na memória do processo.
 - `APP_URL`: URL pública do app, usada no link de recuperação de senha (obrigatória em produção; em desenvolvimento usa a origem da requisição).
 - `RESEND_API_KEY` e `MAIL_FROM`: envio de e-mails pelo [Resend](https://resend.com). `MAIL_FROM` precisa ser de um domínio verificado no Resend (ex.: `Vysesystem <nao-responda@seudominio.com.br>`).
+- `FISCAL_PROVIDER`, `FOCUS_NFE_TOKEN` e `FOCUS_NFE_ENVIRONMENT`: emissão de NFC-e (veja abaixo).
 
 **Recuperação de senha:** `/forgot-password` gera um link com token de uso único que vale 30 minutos. O e-mail sai pelo Resend quando `RESEND_API_KEY` e `MAIL_FROM` estão definidas (veja `apps/web/src/_lib/mail.ts`). Sem elas, em desenvolvimento o link aparece no terminal do `npm run dev`, e em produção nada é enviado.
 
@@ -86,6 +87,16 @@ npm run db:seed --workspace=vysesystem-web      # dados de demonstração
 
 Depois é só entrar com o usuário `caio` e a senha `12345678`.  Contas novas criadas em `/register` já ganham uma empresa própria, como proprietárias (senha com no mínimo 8 caracteres).
 
+### NFC-e (nota fiscal de consumidor eletrônica)
+
+Vendas concluídas podem receber NFC-e (modelo 65) pelos detalhes do pedido, pelo modal "Venda concluída" do PDV e pelo caixa do desktop. Ela precisa dos dados fiscais da empresa (CNPJ, inscrição estadual, UF e regime tributário, nas configurações da empresa) e do NCM, CFOP e situação de ICMS de cada produto (no cadastro do produto, em "Tributação"); a API lista o que falta antes de enviar qualquer coisa.
+
+- **Provedor:** com `FISCAL_PROVIDER` vazio (ou `simulado`), as notas são simuladas: autorizadas na hora, com chave de acesso no formato oficial, em homologação e sem valor fiscal. Em produção, a emissão só funciona com um provedor definido. Com `FISCAL_PROVIDER=focusnfe`, as notas saem pela API da [Focus NFe](https://focusnfe.com.br) com o `FOCUS_NFE_TOKEN`; `FOCUS_NFE_ENVIRONMENT=producao` troca a homologação pela produção. O certificado digital, o CSC e a numeração ficam no painel da Focus.
+- **Regras:** uma NFC-e por venda; uma tentativa rejeitada pode ser reenviada; nota que ficou "em processamento" (provedor sem resposta) se resolve com "Consultar situação". O cancelamento pede justificativa de 15 a 255 caracteres e vale por 30 minutos depois da autorização. Venda com NFC-e autorizada só é cancelada depois da nota.
+- **Ainda não coberto:** emissão em contingência (offline), ICMS com imposto destacado (só CSOSN 102/103/300/400/500 e CST 40/41/60), nota de devolução (NF-e) para as devoluções de itens e o QR Code oficial no cupom impresso (o DANFE do provedor tem). A integração com a Focus segue a documentação pública dela, mas foi testada só com respostas gravadas, não com a API de verdade.
+
+O código fica em `apps/web/src/_lib/invoices/` (regras, provedores e serviço) e as rotas em `apps/web/src/app/api/sales/[id]/invoice/`.
+
 ### Papéis
 
 Cada membro de uma empresa tem um papel, conferido em todas as rotas da API (a tabela completa fica em `apps/web/src/_lib/permissions.ts`):
@@ -93,8 +104,8 @@ Cada membro de uma empresa tem um papel, conferido em todas as rotas da API (a t
 | Papel | Pode |
 | --- | --- |
 | `OWNER` (proprietário) | Tudo, inclusive editar a empresa e gerenciar os membros (`/api/company/members`) |
-| `MANAGER` (gerente) | Produtos, estoque, entradas de mercadoria, fornecedores, colaboradores (com salário), cancelar vendas, devolver itens, relatórios, auditoria e os caixas de todos |
-| `CASHIER` (caixa) | Vender, concluir vendas pendentes, cadastrar e editar clientes, ver produtos e colaboradores (sem salário) e operar o próprio caixa |
+| `MANAGER` (gerente) | Produtos, estoque, entradas de mercadoria, fornecedores, colaboradores (com salário), cancelar vendas e NFC-e, devolver itens, relatórios, auditoria e os caixas de todos |
+| `CASHIER` (caixa) | Vender, emitir NFC-e, concluir vendas pendentes, cadastrar e editar clientes, ver produtos e colaboradores (sem salário) e operar o próprio caixa |
 
 Bancos que existiam antes dos papéis: na migração, todos os membros viram `OWNER` (antes todos podiam tudo). A migração `20261207000000_roles_stock_cash` também renumera as vendas por empresa, em ordem cronológica.
 

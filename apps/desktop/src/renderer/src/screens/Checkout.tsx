@@ -1,18 +1,17 @@
 import { useEffect, useRef, useState } from "react"
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import type { Product, PublicUser, Sale } from "@vysesystem/types"
-import { createSale, getProducts, logout } from "@vysesystem/api-client"
+import { createSale, emitInvoice, getProducts, logout } from "@vysesystem/api-client"
 import { toCents } from "@vysesystem/schemas"
 import { formatCurrency } from "@/format"
 import Receipt from "@/components/Receipt"
 import PaymentLines, { newPaymentLine, resolveLines, toTendered, type PaymentLine } from "@/components/PaymentLines"
-import { meQueryKey, productsQueryKey } from "@/queries"
+import CashRegisterBar, { fieldClass } from "@/components/CashRegister"
+import { cashQueryKey, meQueryKey, productsQueryKey } from "@/queries"
 
 type CartItem = { product: Product, quantity: number }
 
 const PAGE_SIZE = 50
-
-const fieldClass = "rounded-lg border border-middleground bg-background px-3 py-2.5 outline-none focus:border-text-head"
 
 export default function Checkout({ user }: { user: PublicUser }) {
     const queryClient = useQueryClient()
@@ -87,10 +86,25 @@ export default function Checkout({ user }: { user: PublicUser }) {
             const change = sale.change > 0 ? ` · troco ${formatCurrency(sale.change)}` : ""
             setMessage({ type: "success", text: `Venda ${sale.number ? `#${sale.number} ` : ""}concluída: ${formatCurrency(sale.total)}${change}` })
             queryClient.invalidateQueries({ queryKey: productsQueryKey })
+            queryClient.invalidateQueries({ queryKey: cashQueryKey })
             searchRef.current?.focus()
         },
         onError: error => setMessage({ type: "error", text: error.message }),
     })
+
+    // NFC-e da última venda: o resultado entra na venda para o cupom já sair com a chave e o protocolo
+    const issueInvoice = useMutation({
+        mutationFn: (saleId: string) => emitInvoice(saleId),
+        onSuccess: invoice => {
+            setLastSale(prev => prev && prev.id === invoice.saleId ? { ...prev, invoice } : prev)
+            if (invoice.status === "AUTHORIZED") setMessage({ type: "success", text: `NFC-e nº ${invoice.number ?? ""} autorizada` })
+            else if (invoice.status === "PROCESSING") setMessage({ type: "error", text: invoice.message ?? "NFC-e em processamento: consulte em Pedidos no painel web" })
+            else setMessage({ type: "error", text: `NFC-e rejeitada: ${invoice.message ?? "sem motivo informado"}` })
+        },
+        onError: error => setMessage({ type: "error", text: error.message }),
+    })
+    const invoiceStatus = lastSale?.invoice?.status
+    const canIssueInvoice = lastSale !== null && lastSale.status === "COMPLETED" && (!invoiceStatus || invoiceStatus === "REJECTED")
 
     async function printReceipt() {
         if (!lastSale || printing) return
@@ -123,6 +137,7 @@ export default function Checkout({ user }: { user: PublicUser }) {
         mutationFn: logout,
         onSettled: () => {
             queryClient.removeQueries({ queryKey: productsQueryKey })
+            queryClient.removeQueries({ queryKey: cashQueryKey })
             queryClient.resetQueries({ queryKey: meQueryKey })
         },
     })
@@ -130,15 +145,18 @@ export default function Checkout({ user }: { user: PublicUser }) {
     return (
         <div className="flex h-full flex-col">
             {lastSale && <Receipt sale={lastSale} company={company} />}
-            <header className="flex items-center justify-between border-b border-foreground px-6 py-3">
+            <header className="flex items-center justify-between border-b-2 border-foreground px-6 py-3">
                 <div className="flex flex-col">
                     <span className="text-lg text-text-head">{company?.name ?? "Vysesystem"}</span>
                     <span className="text-xs text-sub-text">Caixa de {user.name} · v{window.vyse.versions.app}</span>
                 </div>
-                <button onClick={() => signOut.mutate()} className="rounded-lg border border-middleground px-4 py-2 text-sm hover:bg-second-background">
+                <button onClick={() => signOut.mutate()} className="cursor-pointer rounded-[15px] border-2 border-foreground px-4 py-2 text-sm transition-all duration-150 hover:bg-foreground">
                     Sair
                 </button>
             </header>
+            <div className="px-6 pt-4">
+                <CashRegisterBar onDialogClose={() => searchRef.current?.focus()} />
+            </div>
             <main className="grid min-h-0 flex-1 grid-cols-[1fr_400px] gap-6 p-6">
                 <section className="flex min-h-0 flex-col gap-4">
                     <input
@@ -150,7 +168,7 @@ export default function Checkout({ user }: { user: PublicUser }) {
                         placeholder="Código ou nome do produto (Enter adiciona)"
                         className={fieldClass}
                     />
-                    <div className="min-h-0 flex-1 overflow-y-auto rounded-xl border border-foreground">
+                    <div className="min-h-0 flex-1 overflow-y-auto rounded-[15px] border-2 border-foreground">
                         {isLoading ? (
                             <p className="p-4 text-sub-text">Carregando produtos...</p>
                         ) : filtered.length === 0 ? (
@@ -161,7 +179,7 @@ export default function Checkout({ user }: { user: PublicUser }) {
                                     <li key={product.id}>
                                         <button
                                             onClick={() => addItem(product)}
-                                            className="flex w-full items-center justify-between border-b border-foreground px-4 py-3 text-left hover:bg-second-background"
+                                            className="flex w-full items-center justify-between border-b-2 border-foreground px-4 py-3 text-left hover:bg-second-background"
                                         >
                                             <span>
                                                 <span className="mr-3 text-sub-text">#{product.code}</span>
@@ -178,11 +196,11 @@ export default function Checkout({ user }: { user: PublicUser }) {
                         )}
                     </div>
                 </section>
-                <aside className="flex min-h-0 flex-col gap-4 rounded-xl border border-foreground bg-second-background p-5">
+                <aside className="flex min-h-0 flex-col gap-4 rounded-[15px] border-2 border-foreground bg-second-background p-5">
                     <h2 className="text-xl">Venda atual</h2>
                     <ul className="min-h-0 flex-1 overflow-y-auto">
                         {cart.map(item => (
-                            <li key={item.product.id} className="flex items-center justify-between border-b border-foreground py-2">
+                            <li key={item.product.id} className="flex items-center justify-between border-b-2 border-foreground py-2">
                                 <span>{item.quantity}x {item.product.name}</span>
                                 <span className="flex items-center gap-3">
                                     {formatCurrency(item.product.finalPrice * item.quantity)}
@@ -207,6 +225,16 @@ export default function Checkout({ user }: { user: PublicUser }) {
                             {message.text}
                         </span>
                     )}
+                    {canIssueInvoice && (
+                        <button
+                            type="button"
+                            onClick={() => issueInvoice.mutate(lastSale.id)}
+                            disabled={issueInvoice.isPending}
+                            className="rounded-[15px] border-2 border-foreground py-2 text-sm enabled:cursor-pointer enabled:hover:border-middleground disabled:text-sub-text"
+                        >
+                            {issueInvoice.isPending ? "Emitindo NFC-e..." : invoiceStatus === "REJECTED" ? "Emitir NFC-e novamente" : `Emitir NFC-e da venda #${lastSale.number ?? ""}`}
+                        </button>
+                    )}
                     {lastSale && (
                         <button
                             type="button"
@@ -220,7 +248,7 @@ export default function Checkout({ user }: { user: PublicUser }) {
                     <button
                         onClick={() => finishSale.mutate()}
                         disabled={cart.length === 0 || !payment.ok || finishSale.isPending}
-                        className="rounded-lg bg-text-head py-3 font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-50"
+                        className="rounded-[15px] bg-text-head py-3 font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-50"
                     >
                         {finishSale.isPending ? "Finalizando..." : "Finalizar venda"}
                     </button>
