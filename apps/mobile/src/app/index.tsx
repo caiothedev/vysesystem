@@ -1,4 +1,4 @@
-import { Redirect } from "expo-router"
+import { Redirect } from "expo-router/build/link/Redirect"
 import { useAuth } from "@/lib/auth"
 
 export default function Index() {

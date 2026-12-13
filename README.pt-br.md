@@ -111,7 +111,7 @@ Bancos que existiam antes dos papéis: na migração, todos os membros viram `OW
 
 ### App desktop
 
-O desktop não acessa o banco: ele consome a API do app web. Com o web rodando (`npm run dev`), abra o caixa em outro terminal:
+O desktop não acessa o banco: ele consome a API do app web. `npm run dev` inicia juntos o web, o desktop e o mobile. Para rodar o desktop separadamente, inicie o web com `npm run dev:web` e abra o caixa em outro terminal:
 
 ```bash
 npm run dev:desktop
@@ -125,7 +125,7 @@ Execute na raiz do repositório:
 
 | Comando | O que faz |
 | --- | --- |
-| `npm run dev` | Sobe o app web e o desktop (Electron) juntos em modo desenvolvimento; o desktop espera o web na porta 3000 |
+| `npm run dev` | Sobe juntos os apps web, desktop (Electron) e mobile (Expo) em modo desenvolvimento; o desktop espera o web na porta 3000 |
 | `npm run dev:web` | Sobe só o app web |
 | `npm run dev:desktop` | Abre só o app desktop (Electron) em modo desenvolvimento; precisa do web rodando |
 | `npm run dev:mobile` | Sobe o Expo (app mobile) |

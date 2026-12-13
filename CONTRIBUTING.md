@@ -55,7 +55,7 @@ npm run db:seed --workspace=vysesystem-web
 Run the app you are going to change:
 
 ```bash
-npm run dev           # web at http://localhost:3000 + desktop (Electron), which opens once the web app is up
+npm run dev           # web at http://localhost:3000 + desktop (Electron) + mobile (Expo)
 npm run dev:web       # web only
 npm run dev:desktop   # desktop only (consumes the web API: keep `npm run dev:web` running)
 npm run dev:mobile    # mobile via Expo

@@ -111,7 +111,7 @@ Databases that existed before roles: in the migration, every member becomes `OWN
 
 ### Desktop app
 
-The desktop app does not access the database: it consumes the web app's API. With the web app running (`npm run dev`), open the cash register in another terminal:
+The desktop app does not access the database: it consumes the web app's API. `npm run dev` starts the web, desktop and mobile apps together. To run the desktop separately, start the web app with `npm run dev:web` and open the cash register in another terminal:
 
 ```bash
 npm run dev:desktop
@@ -125,7 +125,7 @@ Run at the repository root:
 
 | Command | What it does |
 | --- | --- |
-| `npm run dev` | Starts the web app and the desktop app (Electron) together in development mode; the desktop waits for the web app on port 3000 |
+| `npm run dev` | Starts the web, desktop (Electron) and mobile (Expo) apps together in development mode; the desktop waits for the web app on port 3000 |
 | `npm run dev:web` | Starts only the web app |
 | `npm run dev:desktop` | Opens only the desktop app (Electron) in development mode; needs the web app running |
 | `npm run dev:mobile` | Starts Expo (mobile app) |

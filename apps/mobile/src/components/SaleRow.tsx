@@ -1,5 +1,5 @@
 import { Pressable, View } from "react-native"
-import { router } from "expo-router"
+import { router } from "expo-router/build/imperative-api"
 import type { Sale } from "@vysesystem/types"
 import { formatCurrency, formatDateTime, paymentMethodLabels, saleStatusLabels } from "@/lib/format"
 import { colors } from "@/lib/theme"

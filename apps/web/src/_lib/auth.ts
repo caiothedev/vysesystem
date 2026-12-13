@@ -5,7 +5,7 @@ import { Prisma } from "@/generated/prisma/client"
 import { getDb } from "@/_lib/db"
 import { HttpError } from "@/_lib/errors"
 import { hashPassword, verifyPassword, needsRehash } from "@/_lib/password"
-import { verifySessionToken } from "@/_lib/session"
+import { revokeAllSessionRecords, touchSession, verifySessionToken } from "@/_lib/session"
 import { toCompany } from "@/_lib/serializers"
 
 export const userInclude = {
@@ -108,9 +108,18 @@ export async function getUserFromSession(token: string | undefined): Promise<Pub
     const session = await verifySessionToken(token)
     if (!session) return null
 
+    if (session.sid) {
+        const record = await getDb().session.findFirst({
+            where: { id: session.sid, userId: session.sub, revokedAt: null, expiresAt: { gt: new Date() } },
+            select: { id: true },
+        })
+        if (!record) return null
+    }
+
     const user = await getDb().user.findUnique({ where: { id: session.sub }, include: userInclude })
     // Trocar a senha incrementa sessionVersion e invalida os tokens antigos
     if (!user || user.sessionVersion !== session.ver) return null
+    await touchSession(token)
 
     return toPublicUser(user)
 }
@@ -124,6 +133,7 @@ export async function revokeSessions(token: string | undefined): Promise<void> {
         where: { id: session.sub, sessionVersion: session.ver },
         data: { sessionVersion: { increment: 1 } },
     })
+    await revokeAllSessionRecords(session.sub)
 }
 
 export const RESET_TOKEN_TTL_MS = 30 * 60 * 1000 // 30 minutos
@@ -182,6 +192,10 @@ export async function resetPasswordWithToken(token: string, newPassword: string)
             where: { id: resetToken.userId },
             data: { password, sessionVersion: { increment: 1 } },
         })
+        await tx.session.updateMany({
+            where: { userId: resetToken.userId, revokedAt: null },
+            data: { revokedAt: new Date() },
+        })
     })
 
     return { success: true, message: "Senha alterada com sucesso" }
@@ -227,6 +241,7 @@ export async function changePassword(userId: string, currentPassword: string, ne
     })
     // Links de recuperação pedidos antes da troca deixam de valer
     await db.passwordResetToken.deleteMany({ where: { userId } })
+    await revokeAllSessionRecords(userId)
     return updated.sessionVersion
 }
 

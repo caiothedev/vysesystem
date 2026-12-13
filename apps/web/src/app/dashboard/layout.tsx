@@ -12,6 +12,18 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     const { logout } = useAuth()
     const pathname = usePathname()
     const [isMenuOpen, setIsMenuOpen] = useState(false)
+    const [online, setOnline] = useState(true)
+
+    useEffect(() => {
+        const update = () => setOnline(navigator.onLine)
+        update()
+        window.addEventListener("online", update)
+        window.addEventListener("offline", update)
+        return () => {
+            window.removeEventListener("online", update)
+            window.removeEventListener("offline", update)
+        }
+    }, [])
 
     useEffect(() => {
         setIsMenuOpen(false)
@@ -36,6 +48,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <ProtectedRoute>
             <Toaster />
             <div className="flex flex-row w-screen h-screen overflow-hidden">
+                {!online ? (
+                    <div role="alert" className="fixed left-1/2 top-3 z-[600] -translate-x-1/2 rounded-[15px] bg-red-500 px-4 py-2 text-sm text-white shadow-xl">
+                        Sem conexão com a internet
+                    </div>
+                ) : null}
                 <Sidebar open={isMenuOpen} onClose={() => setIsMenuOpen(false)} />
                 <div className="flex flex-col w-full h-full">
                     <header className="flex flex-row w-full p-[18px] pb-[0] items-center justify-between">

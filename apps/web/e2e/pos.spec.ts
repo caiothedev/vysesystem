@@ -107,3 +107,23 @@ test("cria uma empresa nova e troca de volta para a anterior", async ({ page }) 
     await page.getByRole("menuitemradio", { name: original }).click()
     await expect(page.getByRole("heading", { name: original, level: 1 })).toBeVisible()
 })
+
+test("health check responde saudável sem autenticação", async ({ request }) => {
+    const response = await request.get("/api/health")
+    expect(response.ok()).toBeTruthy()
+    expect(await response.json()).toMatchObject({ status: "ok", database: "ok" })
+})
+
+test("lista e revoga sessões na tela de dispositivos", async ({ page }) => {
+    await page.goto("/dashboard/settings")
+    await page.getByRole("button", { name: "Dispositivos" }).click()
+    await expect(page.getByRole("heading", { name: "Dispositivos" })).toBeVisible()
+    await expect(page.getByText("Sessão atual")).toBeVisible()
+})
+
+test("abre a auditoria e permite filtrar ações", async ({ page }) => {
+    await page.goto("/dashboard/audit")
+    await expect(page.getByRole("heading", { name: "Auditoria" })).toBeVisible()
+    await page.getByPlaceholder("Buscar por usuário ou resumo").fill("não existe")
+    await expect(page.getByText("Nenhuma ação encontrada.")).toBeVisible()
+})

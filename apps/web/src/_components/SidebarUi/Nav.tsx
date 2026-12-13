@@ -12,6 +12,7 @@ export default function Nav() {
     const canSeePurchases = useCan("purchases.read")
     const canSeeSuppliers = useCan("suppliers.read")
     const canSeeTax = useCan("sales.report")
+    const canSeeAudit = useCan("audit.read")
     const [openMenus, setOpenMenus] = useState<{ [key: string]: boolean }>({})
 
     useEffect(() => {
@@ -149,6 +150,16 @@ export default function Nav() {
                     <path d="M8 18v-1" />
                     <path d="M12 18v-6" />
                     <path d="M16 18v-3" />
+                </>
+            )
+        }] : []),
+        ...(canSeeAudit ? [{
+            name: "Auditoria",
+            href: "/dashboard/audit",
+            icon: (
+                <>
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10" />
+                    <path d="m9 12 2 2 4-4" />
                 </>
             )
         }] : []),

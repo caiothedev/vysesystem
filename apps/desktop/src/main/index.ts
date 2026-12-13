@@ -1,6 +1,6 @@
 import { app, BrowserWindow, ipcMain, shell } from "electron"
 import { join } from "node:path"
-import { API_REQUEST_CHANNEL, PRINT_CHANNEL, type PrintResult } from "../shared/bridge"
+import { API_REQUEST_CHANNEL, PRINT_CHANNEL, THERMAL_PRINTERS_CHANNEL, THERMAL_PRINT_CHANNEL, type PrintResult, type ThermalPrinter } from "../shared/bridge"
 import { apiRequest } from "./api"
 import { loadSession } from "./session"
 import { setupAutoUpdates } from "./updater"
@@ -85,6 +85,36 @@ if (!app.requestSingleInstanceLock()) {
             return new Promise<PrintResult>(resolve => {
                 event.sender.print({ silent: false, printBackground: false }, (success, failureReason) => {
                     resolve(success ? { ok: true } : { ok: false, reason: failureReason })
+                })
+
+                ipcMain.handle(THERMAL_PRINTERS_CHANNEL, async (event) => {
+                    if (!event.senderFrame || !isAppUrl(event.senderFrame.url)) {
+                        return { ok: false, reason: "Origem não autorizada" }
+                    }
+                    try {
+                        const printers = await event.sender.getPrintersAsync()
+                        return {
+                            ok: true,
+                            printers: printers.map((printer, index) => ({ name: printer.name, isDefault: index === 0 })),
+                        } satisfies { ok: true, printers: ThermalPrinter[] }
+                    } catch (error) {
+                        return { ok: false, reason: (error as Error).message }
+                    }
+                })
+
+                ipcMain.handle(THERMAL_PRINT_CHANNEL, (event, printerName: unknown) => {
+                    if (!event.senderFrame || !isAppUrl(event.senderFrame.url)) {
+                        return { ok: false, reason: "Origem não autorizada" } satisfies PrintResult
+                    }
+                    return new Promise<PrintResult>(resolve => {
+                        event.sender.print({
+                            silent: true,
+                            printBackground: false,
+                            ...(typeof printerName === "string" && printerName ? { deviceName: printerName } : {}),
+                        }, (success, failureReason) => {
+                            resolve(success ? { ok: true } : { ok: false, reason: failureReason })
+                        })
+                    })
                 })
             })
         })

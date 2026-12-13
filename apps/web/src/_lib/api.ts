@@ -1,4 +1,5 @@
 import "server-only"
+import { randomUUID } from "node:crypto"
 import { cookies, headers } from "next/headers"
 import { NextResponse } from "next/server"
 import { z } from "zod"
@@ -15,17 +16,22 @@ export function jsonError(message: string, status: number, details?: unknown) {
 
 // Converte erros conhecidos em respostas JSON padronizadas
 export function handleError(error: unknown) {
+    const correlationId = randomUUID()
     if (error instanceof HttpError) {
-        return jsonError(error.message, error.status)
+        return NextResponse.json({ message: error.message, correlationId }, { status: error.status })
     }
     if (error instanceof z.ZodError) {
-        return jsonError(error.issues[0]?.message ?? "Dados inválidos", 400, z.flattenError(error).fieldErrors)
+        return NextResponse.json({
+            message: error.issues[0]?.message ?? "Dados inválidos",
+            correlationId,
+            details: z.flattenError(error).fieldErrors,
+        }, { status: 400 })
     }
     if (error instanceof SyntaxError) {
-        return jsonError("Corpo da requisição inválido", 400)
+        return NextResponse.json({ message: "Corpo da requisição inválido", correlationId }, { status: 400 })
     }
-    console.error("[API]", error)
-    return jsonError("Erro interno do servidor", 500)
+    console.error(JSON.stringify({ level: "error", event: "api_error", correlationId, error: error instanceof Error ? error.message : String(error) }))
+    return NextResponse.json({ message: "Erro interno do servidor", correlationId }, { status: 500 })
 }
 
 export async function parseBody<T extends z.ZodType>(req: Request, schema: T): Promise<z.output<T>> {

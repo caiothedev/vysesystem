@@ -23,12 +23,25 @@ export default function Checkout({ user }: { user: PublicUser }) {
     const [message, setMessage] = useState<{ type: "success" | "error", text: string } | null>(null)
     const [lastSale, setLastSale] = useState<Sale | null>(null)
     const [printing, setPrinting] = useState(false)
+    const [thermalPrinters, setThermalPrinters] = useState<{ name: string, isDefault: boolean }[]>([])
+    const [thermalPrinter, setThermalPrinter] = useState(() => localStorage.getItem("vyse-thermal-printer") ?? "")
 
     const [term, setTerm] = useState("")
     useEffect(() => {
         const timer = setTimeout(() => setTerm(search.trim()), 200)
         return () => clearTimeout(timer)
     }, [search])
+
+    useEffect(() => {
+        void window.vyse.thermal.listPrinters().then(result => {
+            if (!result.ok) return
+            setThermalPrinters(result.printers)
+            if (!thermalPrinter) {
+                const defaultPrinter = result.printers.find(printer => printer.isDefault)
+                if (defaultPrinter) setThermalPrinter(defaultPrinter.name)
+            }
+        })
+    }, [])
 
     const { data: page, isLoading } = useQuery({
         queryKey: [...productsQueryKey, term],
@@ -114,6 +127,20 @@ export default function Checkout({ user }: { user: PublicUser }) {
             await new Promise(resolve => requestAnimationFrame(() => resolve(null)))
             const result = await window.vyse.print()
             if (!result.ok && result.reason !== "cancelled") setMessage({ type: "error", text: `Não foi possível imprimir: ${result.reason}` })
+        } finally {
+            setPrinting(false)
+            searchRef.current?.focus()
+        }
+    }
+
+    async function printThermal() {
+        if (!lastSale || printing) return
+        setPrinting(true)
+        try {
+            await new Promise(resolve => requestAnimationFrame(() => resolve(null)))
+            const result = await window.vyse.thermal.print(thermalPrinter || undefined)
+            if (!result.ok) setMessage({ type: "error", text: `Não foi possível imprimir na térmica: ${result.reason}` })
+            else setMessage({ type: "success", text: "Cupom enviado para a impressora térmica" })
         } finally {
             setPrinting(false)
             searchRef.current?.focus()
@@ -236,14 +263,39 @@ export default function Checkout({ user }: { user: PublicUser }) {
                         </button>
                     )}
                     {lastSale && (
-                        <button
-                            type="button"
-                            onClick={printReceipt}
-                            disabled={printing}
-                            className="rounded-[15px] bg-foreground py-2 text-sm enabled:hover:bg-middleground disabled:text-sub-text"
-                        >
-                            {printing ? "Imprimindo..." : `Imprimir cupom da venda #${lastSale.number ?? ""}`} <kbd className="text-xs text-sub-text">F8</kbd>
-                        </button>
+                        <div className="flex gap-2">
+                            {thermalPrinters.length > 0 && (
+                                <select
+                                    aria-label="Impressora térmica"
+                                    value={thermalPrinter}
+                                    onChange={event => {
+                                        setThermalPrinter(event.target.value)
+                                        localStorage.setItem("vyse-thermal-printer", event.target.value)
+                                    }}
+                                    className="min-w-0 flex-1 rounded-[15px] border-2 border-foreground bg-second-background px-3 py-2 text-sm outline-none"
+                                >
+                                    {thermalPrinters.map(printer => (
+                                        <option key={printer.name} value={printer.name}>{printer.name}{printer.isDefault ? " (padrão)" : ""}</option>
+                                    ))}
+                                </select>
+                            )}
+                            <button
+                                type="button"
+                                onClick={printThermal}
+                                disabled={printing || thermalPrinters.length === 0}
+                                className="rounded-[15px] border-2 border-foreground px-3 py-2 text-sm enabled:hover:border-middleground disabled:text-sub-text"
+                            >
+                                Térmica
+                            </button>
+                            <button
+                                type="button"
+                                onClick={printReceipt}
+                                disabled={printing}
+                                className="rounded-[15px] bg-foreground px-3 py-2 text-sm enabled:hover:bg-middleground disabled:text-sub-text"
+                            >
+                                {printing ? "Imprimindo..." : "Visualizar"} <kbd className="text-xs text-sub-text">F8</kbd>
+                            </button>
+                        </div>
                     )}
                     <button
                         onClick={() => finishSale.mutate()}

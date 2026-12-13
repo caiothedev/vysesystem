@@ -1,3 +1,6 @@
+import { createHash, randomUUID } from "node:crypto"
+import { getDb } from "@/_lib/db"
+
 export const SESSION_COOKIE = "auth-token"
 export const SESSION_MAX_AGE = 60 * 60 * 24 * 7 // 7 dias, em segundos
 
@@ -12,6 +15,7 @@ export const sessionCookieOptions = {
 export type SessionPayload = {
     sub: string // id do usuário
     ver: number // sessionVersion do usuário quando o token foi emitido
+    sid?: string // id estável da sessão individual
     exp: number // expiração em ms desde epoch
 }
 
@@ -60,6 +64,7 @@ export async function createSessionToken(userId: string, sessionVersion = 0): Pr
     const payload: SessionPayload = {
         sub: userId,
         ver: sessionVersion,
+        sid: randomUUID(),
         exp: Date.now() + SESSION_MAX_AGE * 1000,
     }
     const encodedPayload = toBase64Url(encoder.encode(JSON.stringify(payload)))
@@ -93,4 +98,109 @@ export async function verifySessionToken(token: string | undefined): Promise<Ses
         // base64 ou JSON malformado
         return null
     }
+}
+
+export type ActiveSession = {
+    id: string
+    deviceName: string
+    platform: string
+    ipAddress?: string
+    current: boolean
+    lastUsedAt: string
+    createdAt: string
+    expiresAt: string
+}
+
+function hashToken(token: string) {
+    return createHash("sha256").update(token).digest("hex")
+}
+
+export function describeDevice(userAgent: string | null) {
+    if (!userAgent) return { deviceName: "Dispositivo desconhecido", platform: "Desconhecida" }
+    const platform = /Android/i.test(userAgent)
+        ? "Android"
+        : /iPhone|iPad|iPod/i.test(userAgent)
+            ? "iOS"
+            : /Windows/i.test(userAgent)
+                ? "Windows"
+                : /Macintosh/i.test(userAgent)
+                    ? "macOS"
+                    : /Linux/i.test(userAgent)
+                        ? "Linux"
+                        : "Navegador"
+    const browser = /Edg\//i.test(userAgent)
+        ? "Edge"
+        : /Chrome|CriOS/i.test(userAgent)
+            ? "Chrome"
+            : /Firefox|FxiOS/i.test(userAgent)
+                ? "Firefox"
+                : /Safari/i.test(userAgent)
+                    ? "Safari"
+                    : "App Vysesystem"
+    return { deviceName: browser, platform }
+}
+
+export async function recordSession(token: string, req: Request) {
+    const payload = await verifySessionToken(token)
+    if (!payload?.sid) return
+    const ipAddress = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
+    const description = describeDevice(req.headers.get("user-agent"))
+    await getDb().session.upsert({
+        where: { tokenHash: hashToken(token) },
+        create: {
+            id: payload.sid,
+            userId: payload.sub,
+            tokenHash: hashToken(token),
+            deviceName: description.deviceName,
+            platform: description.platform,
+            ipAddress: ipAddress || null,
+            expiresAt: new Date(payload.exp),
+        },
+        update: {
+            lastUsedAt: new Date(),
+            revokedAt: null,
+        },
+    })
+}
+
+export async function touchSession(token: string | undefined) {
+    if (!token) return
+    const payload = await verifySessionToken(token)
+    if (!payload?.sid) return
+    await getDb().session.updateMany({
+        where: { id: payload.sid, userId: payload.sub, revokedAt: null },
+        data: { lastUsedAt: new Date() },
+    })
+}
+
+export async function listActiveSessions(token: string | undefined, userId: string): Promise<ActiveSession[]> {
+    const current = await verifySessionToken(token)
+    const sessions = await getDb().session.findMany({
+        where: { userId, revokedAt: null, expiresAt: { gt: new Date() } },
+        orderBy: { lastUsedAt: "desc" },
+    })
+    return sessions.map(session => ({
+        id: session.id,
+        deviceName: session.deviceName,
+        platform: session.platform,
+        ipAddress: session.ipAddress ?? undefined,
+        current: current?.sid === session.id,
+        lastUsedAt: session.lastUsedAt.toISOString(),
+        createdAt: session.createdAt.toISOString(),
+        expiresAt: session.expiresAt.toISOString(),
+    }))
+}
+
+export async function revokeSession(token: string | undefined, sessionId: string, userId: string) {
+    await getDb().session.updateMany({
+        where: { id: sessionId, userId, revokedAt: null },
+        data: { revokedAt: new Date() },
+    })
+}
+
+export async function revokeAllSessionRecords(userId: string) {
+    await getDb().session.updateMany({
+        where: { userId, revokedAt: null },
+        data: { revokedAt: new Date() },
+    })
 }

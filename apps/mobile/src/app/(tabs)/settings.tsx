@@ -1,8 +1,10 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Alert, Platform, Pressable, View } from "react-native"
 import { Feather } from "@expo/vector-icons"
 import Constants from "expo-constants"
 import { API_URL } from "@/lib/api"
+import { getSessions, revokeOtherSessions, revokeSession } from "@vysesystem/api-client"
+import type { ActiveSession } from "@vysesystem/types"
 import { useAuth } from "@/lib/auth"
 import { roleLabels } from "@/lib/format"
 import { colors, radius } from "@/lib/theme"
@@ -25,6 +27,23 @@ export default function SettingsScreen() {
     const [switching, setSwitching] = useState<string | null>(null)
     const [error, setError] = useState<string | null>(null)
     const [leaving, setLeaving] = useState(false)
+    const [sessions, setSessions] = useState<ActiveSession[]>([])
+    const [loadingSessions, setLoadingSessions] = useState(true)
+    const [sessionError, setSessionError] = useState<string | null>(null)
+
+    async function loadSessions() {
+        setLoadingSessions(true)
+        setSessionError(null)
+        try {
+            setSessions(await getSessions())
+        } catch (err) {
+            setSessionError(err instanceof Error ? err.message : "Não foi possível carregar os dispositivos")
+        } finally {
+            setLoadingSessions(false)
+        }
+    }
+
+    useEffect(() => { void loadSessions() }, [])
 
     if (!user) return null
 
@@ -82,6 +101,49 @@ export default function SettingsScreen() {
                     )
                 })}
                 {error && <AppText variant="small" role="alert" style={{ color: colors.danger }}>{error}</AppText>}
+            </View>
+            <View style={{ gap: 8 }}>
+                <AppText variant="heading">Dispositivos</AppText>
+                {sessionError ? <AppText variant="small" role="alert" style={{ color: colors.danger }}>{sessionError}</AppText> : null}
+                {loadingSessions ? <AppText variant="caption" muted>Carregando dispositivos...</AppText> : null}
+                {!loadingSessions && sessions.map(session => (
+                    <Card key={session.id} outlined style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+                        <View style={{ flex: 1 }}>
+                            <AppText>{session.deviceName} · {session.platform}</AppText>
+                            <AppText variant="small" muted>{session.current ? "Sessão atual" : "Outra sessão ativa"}</AppText>
+                        </View>
+                        {!session.current ? (
+                            <Pressable
+                                accessibilityRole="button"
+                                onPress={async () => {
+                                    try {
+                                        await revokeSession(session.id)
+                                        await loadSessions()
+                                    } catch (err) {
+                                        setSessionError(err instanceof Error ? err.message : "Não foi possível encerrar a sessão")
+                                    }
+                                }}
+                                style={{ padding: 10 }}
+                            >
+                                <Feather name="x" size={20} color={colors.danger} />
+                            </Pressable>
+                        ) : null}
+                    </Card>
+                ))}
+                {sessions.some(session => !session.current) ? (
+                    <Button
+                        title="Encerrar outras sessões"
+                        variant="ghost"
+                        onPress={async () => {
+                            try {
+                                await revokeOtherSessions()
+                                await loadSessions()
+                            } catch (err) {
+                                setSessionError(err instanceof Error ? err.message : "Não foi possível encerrar as outras sessões")
+                            }
+                        }}
+                    />
+                ) : null}
             </View>
             <Card outlined style={{ gap: 10 }}>
                 <AppText variant="heading">Sobre</AppText>

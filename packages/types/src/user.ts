@@ -15,3 +15,14 @@ export type User = {
 }
 
 export type PublicUser = Omit<User, "password">
+
+export type ActiveSession = {
+    id: string
+    deviceName: string
+    platform: string
+    ipAddress?: string
+    current: boolean
+    lastUsedAt: string
+    createdAt: string
+    expiresAt: string
+}

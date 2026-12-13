@@ -12,7 +12,7 @@
     "npm": ">=10"
   },
   "scripts": {
-    "dev": "concurrently -n web,desktop -c magenta,cyan \"npm:dev:web\" \"npm:dev:desktop:wait\"",
+    "dev": "concurrently -n web,desktop,mobile -c magenta,cyan,green \"npm:dev:web\" \"npm:dev:desktop:wait\" \"npm:dev:mobile\"",
     "dev:web": "npm run dev --workspace=vysesystem-web",
     "dev:mobile": "npm run start --workspace=vysesystem-app",
     "dev:desktop": "npm run dev --workspace=vysesystem-desktop",

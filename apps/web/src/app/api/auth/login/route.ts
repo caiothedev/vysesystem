@@ -2,7 +2,7 @@ import { NextResponse } from "next/server"
 import { loginUser } from "@/_lib/auth"
 import { handleError, parseBody } from "@/_lib/api"
 import { loginSchema } from "@/_lib/schemas"
-import { SESSION_COOKIE, createSessionToken, sessionCookieOptions } from "@/_lib/session"
+import { SESSION_COOKIE, createSessionToken, recordSession, sessionCookieOptions } from "@/_lib/session"
 
 export async function POST(req: Request) {
     try {
@@ -12,11 +12,9 @@ export async function POST(req: Request) {
         const response = NextResponse.json(user)
 
         // Cookie httpOnly: o token não fica acessível ao JavaScript da página
-        response.cookies.set(
-            SESSION_COOKIE,
-            await createSessionToken(user.id, user.sessionVersion ?? 0),
-            sessionCookieOptions
-        )
+        const token = await createSessionToken(user.id, user.sessionVersion ?? 0)
+        await recordSession(token, req)
+        response.cookies.set(SESSION_COOKIE, token, sessionCookieOptions)
 
         return response
     } catch (error) {

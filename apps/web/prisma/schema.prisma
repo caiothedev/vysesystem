@@ -22,11 +22,28 @@ model User {
     auditLogs           AuditLog[]
     stockMovements      StockMovement[]
     purchases           Purchase[]
+    sessions            Session[]
     cashRegistersOpened CashRegister[]       @relation("CashRegisterOpenedBy")
     cashRegistersClosed CashRegister[]       @relation("CashRegisterClosedBy")
     cashMovements       CashMovement[]
     saleReturns         SaleReturn[]
     createdAt           DateTime  @default(now())
+}
+
+model Session {
+    id          String    @id @default(uuid())
+    userId      String
+    user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+    tokenHash   String    @unique
+    deviceName  String
+    platform    String
+    ipAddress   String?
+    lastUsedAt  DateTime  @default(now())
+    expiresAt   DateTime
+    revokedAt   DateTime?
+    createdAt   DateTime  @default(now())
+
+    @@index([userId, revokedAt, expiresAt])
 }
 
 model PasswordResetToken {

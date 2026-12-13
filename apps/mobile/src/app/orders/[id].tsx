@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { Linking, View } from "react-native"
-import { Stack, useLocalSearchParams } from "expo-router"
+import { Stack } from "expo-router"
+import { useLocalSearchParams } from "expo-router/build/hooks"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import type { Invoice, InvoiceStatus, Sale } from "@vysesystem/types"
 import { emitInvoice, getSale, syncInvoice } from "@vysesystem/api-client"

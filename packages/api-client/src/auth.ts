@@ -1,4 +1,4 @@
-import { PublicUser } from "@vysesystem/types"
+import { ActiveSession, PublicUser } from "@vysesystem/types"
 import type { ChangePasswordInput, UpdateProfileInput } from "@vysesystem/schemas"
 import { request } from "./http"
 
@@ -47,4 +47,16 @@ export function deleteAccount(password: string) {
         method: "DELETE",
         body: JSON.stringify({ password }),
     })
+}
+
+export function getSessions() {
+    return request<ActiveSession[]>("/api/me/sessions")
+}
+
+export function revokeSession(sessionId: string) {
+    return request<{ success: boolean }>(`/api/me/sessions/${sessionId}`, { method: "DELETE" })
+}
+
+export function revokeOtherSessions() {
+    return request<{ success: boolean }>("/api/me/sessions", { method: "DELETE" })
 }
