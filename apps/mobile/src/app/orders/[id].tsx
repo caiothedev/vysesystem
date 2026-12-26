@@ -5,6 +5,7 @@ import { useLocalSearchParams } from "expo-router/build/hooks"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import type { Invoice, InvoiceStatus, Sale } from "@vysesystem/types"
 import { emitInvoice, getSale, syncInvoice } from "@vysesystem/api-client"
+import { formatQuantity } from "@vysesystem/schemas"
 import { useAuth } from "@/lib/auth"
 import { formatCurrency, formatDateTime, paymentMethodLabels, saleStatusLabels } from "@/lib/format"
 import { canEmitInvoice } from "@/lib/permissions"
@@ -151,7 +152,7 @@ export default function SaleDetailsScreen() {
                                 <View style={{ flex: 1, gap: 2 }}>
                                     <AppText numberOfLines={2}>{item.productName}</AppText>
                                     <AppText variant="small" muted>
-                                        {item.quantity} × {formatCurrency(item.unitPrice)}
+                                        {formatQuantity(item.quantity, item.unit)} × {formatCurrency(item.unitPrice)}
                                         {item.returnedQuantity ? ` · ${item.returnedQuantity} devolvido(s)` : ""}
                                     </AppText>
                                 </View>
@@ -177,7 +178,7 @@ export default function SaleDetailsScreen() {
                                 <View key={item.id} style={{ gap: 2 }}>
                                     <Row label={formatDateTime(item.createdAt)} value={`- ${formatCurrency(item.amount)}`} valueColor={colors.danger} />
                                     <AppText variant="small" muted>
-                                        {item.items.map(entry => `${entry.quantity}× ${entry.productName}`).join(", ")} · {paymentMethodLabels[item.refundMethod]} · {item.userName}
+                                        {item.items.map(entry => `${formatQuantity(entry.quantity)}× ${entry.productName}`).join(", ")} · {paymentMethodLabels[item.refundMethod]} · {item.userName}
                                     </AppText>
                                     {item.reason ? <AppText variant="small" muted>Motivo: {item.reason}</AppText> : null}
                                 </View>

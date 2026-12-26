@@ -20,6 +20,7 @@ export const paymentMethods: { label: string; value: PaymentMethod }[] = [
     { label: "Cartão de Crédito", value: "CREDIT_CARD" },
     { label: "Cartão de Débito", value: "DEBIT_CARD" },
     { label: "Carteira Digital", value: "DIGITAL_WALLETS" },
+    { label: "Fiado", value: "STORE_CREDIT" },
 ]
 
 export const stockMovementTypes: Record<StockMovementType, string> = {

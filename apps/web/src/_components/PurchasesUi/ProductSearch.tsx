@@ -5,6 +5,7 @@ import toast from "react-hot-toast"
 import { Product } from "@vysesystem/types"
 import { getProducts } from "@vysesystem/api-client"
 import { cn } from "@/_lib/utils"
+import { formatQuantity, matchesProductCode } from "@/_lib/schemas"
 import { formatCurrency } from "@/_lib/format"
 import { useProducts } from "@/_hooks/use-products"
 import { useDebouncedValue } from "@/_hooks/use-debounced-value"
@@ -38,7 +39,7 @@ export default function ProductSearch({ inputRef, onSelect }: ProductSearchProps
     async function searchNow(term: string) {
         try {
             const { items } = await getProducts({ q: term, pageSize: MAX_RESULTS })
-            const product = items.find(p => String(p.code) === term) ?? (items.length === 1 ? items[0] : undefined)
+            const product = items.find(p => matchesProductCode(p, term)) ?? (items.length === 1 ? items[0] : undefined)
             if (product) choose(product)
             else if (items.length > 0) setIsOpen(true)
             else toast.error("Produto não encontrado")
@@ -57,7 +58,7 @@ export default function ProductSearch({ inputRef, onSelect }: ProductSearchProps
                 aria-label="Buscar produto"
                 aria-expanded={isOpen && matches.length > 0}
                 aria-controls="purchase-product-list"
-                placeholder="Código ou nome do produto"
+                placeholder="Código, código de barras ou nome do produto"
                 onChange={(e) => {
                     setQuery(e.target.value)
                     setIsOpen(true)
@@ -104,7 +105,7 @@ export default function ProductSearch({ inputRef, onSelect }: ProductSearchProps
                             </span>
                             <span className="flex flex-col items-end shrink-0 text-[14px] text-[var(--sub-text)]">
                                 Custo {formatCurrency(product.unitCost)}
-                                <span>{product.quantityInStock} em estoque</span>
+                                <span>{formatQuantity(product.quantityInStock, product.unit)} em estoque</span>
                             </span>
                         </li>
                     ))}

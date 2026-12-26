@@ -4,7 +4,7 @@ export const companys: Company[] = [
     {
         id: "1",
         name: "Empresa",
-        image: "/uploads/profile.jpg",
+        image: "/uploads/profile.png",
         cnpj: "59949612000178",
         address: "Av. Principal, 123 - Stiep, Salvador - BA",
         phone: "+55 73 98232-7837",
@@ -12,12 +12,13 @@ export const companys: Company[] = [
         stateRegistration: "123456789",
         uf: "BA",
         taxRegime: "SIMPLES_NACIONAL",
+        maxDiscountPercent: 50,
         createdAt: "2025-06-25T00:00:00"
     },
     {
         id: "2",
         name: "Mercado Bom Preço",
-        image: "/uploads/profile.jpg",
+        image: "/uploads/profile.png",
         cnpj: "12345678000190",
         address: "Rua das Flores, 120 - Centro, Ilhéus - BA",
         phone: "+55 73 99812-4410",
@@ -25,12 +26,13 @@ export const companys: Company[] = [
         stateRegistration: "",
         uf: "BA",
         taxRegime: "SIMPLES_NACIONAL",
+        maxDiscountPercent: 50,
         createdAt: "2025-02-10T00:00:00"
     },
     {
         id: "3",
         name: "Padaria Pão Dourado",
-        image: "/uploads/profile.jpg",
+        image: "/uploads/profile.png",
         cnpj: "98765432000110",
         address: "Av. Brasil, 845 - Jardim América, Itabuna - BA",
         phone: "+55 73 98745-2231",
@@ -38,6 +40,7 @@ export const companys: Company[] = [
         stateRegistration: "",
         uf: "BA",
         taxRegime: "SIMPLES_NACIONAL",
+        maxDiscountPercent: 50,
         createdAt: "2025-04-22T00:00:00"
     },
 ]

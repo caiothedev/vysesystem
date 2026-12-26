@@ -5,14 +5,16 @@ import { Company } from "@vysesystem/types"
 import Avatar from "@/_components/SidebarUi/Avatar"
 import { useActiveCompany } from "@/_contexts/AuthContext"
 import { useUpdateActiveCompany } from "@/_hooks/use-company"
-import { UFS, type CompanyInput } from "@/_lib/schemas"
+import { MAX_DISCOUNT_PERCENT, UFS, type CompanyInput } from "@/_lib/schemas"
+import { toNumber } from "@/_hooks/use-entity-form"
+import FormField from "@/_components/Modals/FormField"
 
 interface Props {
     open: boolean
     onClose: () => void
 }
 
-type CompanyForm = Required<Omit<CompanyInput, "status">> & { status: Company["status"] }
+type CompanyForm = Required<Omit<CompanyInput, "status" | "maxDiscountPercent">> & { status: Company["status"], maxDiscountText: string }
 
 function toForm(company: Company): CompanyForm {
     return {
@@ -24,6 +26,7 @@ function toForm(company: Company): CompanyForm {
         stateRegistration: company.stateRegistration,
         uf: company.uf,
         taxRegime: company.taxRegime,
+        maxDiscountText: company.maxDiscountPercent.toLocaleString("pt-BR"),
     }
 }
 
@@ -47,12 +50,18 @@ export default function ModalCompanySettings({ open, onClose }: Props) {
 
     if (!company || !form) return null
 
+    const maxDiscountPercent = toNumber(form.maxDiscountText)
+    const discountError = maxDiscountPercent === undefined || !(maxDiscountPercent >= 0 && maxDiscountPercent <= MAX_DISCOUNT_PERCENT)
+        ? `Informe um limite de 0 a ${MAX_DISCOUNT_PERCENT}%`
+        : undefined
+
     async function submit(e: React.FormEvent) {
         e.preventDefault()
-        if (updateCompany.isPending || !form?.name.trim()) return
+        if (updateCompany.isPending || !form?.name.trim() || discountError) return
 
         try {
-            await updateCompany.mutateAsync(form)
+            const { maxDiscountText: _, ...data } = form
+            await updateCompany.mutateAsync({ ...data, maxDiscountPercent })
             onClose()
         } catch {
             // O erro já foi exibido ao usuário; o modal continua aberto para nova tentativa
@@ -60,8 +69,8 @@ export default function ModalCompanySettings({ open, onClose }: Props) {
     }
 
     return (
-        <div className={`fixed modal-overlay flex items-center justify-center  p-3transition-fast ${open ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"}`} onClick={onClose}>
-            <form onSubmit={submit} className={`bg-[var(--background)] p-[30px] rounded-[15px] space-y-3 w-full max-w-md transition-fast ${open ? "scale-100" : "scale-95"}`} onClick={(e) => e.stopPropagation()}>
+        <div inert={!open} className={`fixed modal-overlay flex items-center justify-center  p-3 transition-fast ${open ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"}`} onClick={onClose}>
+            <form onSubmit={submit} className={`bg-[var(--background)] p-[30px] rounded-[15px] space-y-3 w-full max-w-md max-h-[90vh] overflow-y-auto transition-fast ${open ? "scale-100" : "scale-95"}`} onClick={(e) => e.stopPropagation()}>
                 <div className="flex flex-row items-center justify-start gap-[15px] pb-1">
                     <Avatar src={company.image} alt={company.name} />
                     <div className="flex flex-col items-start gap-[3px]">
@@ -137,7 +146,16 @@ export default function ModalCompanySettings({ open, onClose }: Props) {
                         <option key={value} value={value} className="bg-[var(--background)]">{label}</option>
                     ))}
                 </select>
+                <FormField label={`Desconto máximo por venda (%), até ${MAX_DISCOUNT_PERCENT}%`} error={discountError}>
+                    <input
+                        inputMode="decimal"
+                        value={form.maxDiscountText}
+                        onChange={e => setForm({ ...form, maxDiscountText: e.target.value })}
+                        className={inputClass}
+                    />
+                </FormField>
                 <select
+                    aria-label="Situação da empresa"
                     value={form.status}
                     onChange={e => setForm({ ...form, status: e.target.value as Company["status"] })}
                     className={inputClass}

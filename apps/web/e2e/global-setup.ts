@@ -18,5 +18,6 @@ export default async function globalSetup() {
         await client.end()
     }
 
-    execFileSync("npx", ["tsx", "prisma/seed.ts"], { stdio: "inherit", env: process.env })
+    // Pelo próprio Node: no Windows o npx é um .cmd e o execFileSync não o encontra
+    execFileSync(process.execPath, ["--import", "tsx", "prisma/seed.ts"], { stdio: "inherit", env: process.env })
 }

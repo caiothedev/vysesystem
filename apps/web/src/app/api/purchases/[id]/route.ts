@@ -33,13 +33,18 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
             if (!current) throw new HttpError("Entrada não encontrada", 404)
             if (current.status === "CANCELLED") throw new HttpError("Esta entrada já foi cancelada", 409)
 
+            // Sem a chave, o XML da mesma nota pode ser importado de novo
             // O updateMany com status RECEIVED evita cancelar duas vezes com requisições simultâneas
-            const { count } = await tx.purchase.updateMany({ where: { id, status: "RECEIVED" }, data: { status: "CANCELLED" } })
+            const { count } = await tx.purchase.updateMany({ where: { id, status: "RECEIVED" }, data: { status: "CANCELLED", invoiceKey: null } })
             if (count === 0) throw new HttpError("Esta entrada já foi cancelada", 409)
+
+            const paid = await tx.financialEntry.findFirst({ where: { purchaseId: id, paidAmount: { gt: 0 } } })
+            if (paid) throw new HttpError("Esta entrada tem contas já pagas. Estorne os pagamentos no Financeiro antes de cancelar.", 409)
+            await tx.financialEntry.updateMany({ where: { purchaseId: id, status: "OPEN" }, data: { status: "CANCELLED", settledAt: new Date() } })
 
             for (const item of current.items) {
                 if (item.productId === null) continue
-                await moveStock(tx, ctx, { productId: item.productId, delta: -item.quantity, type: "PURCHASE_CANCELLATION", purchaseId: id })
+                await moveStock(tx, ctx, { productId: item.productId, delta: -Number(item.quantity), type: "PURCHASE_CANCELLATION", purchaseId: id })
             }
 
             await recordAudit(tx, ctx, {

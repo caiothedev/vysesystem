@@ -84,6 +84,8 @@ export const PAYMENT_CODES: Record<PaymentMethod, string> = {
     DEBIT_CARD: "04",
     PIX: "17",
     DIGITAL_WALLETS: "18",
+    // Crédito Loja
+    STORE_CREDIT: "05",
 }
 
 // Situações de ICMS que a emissão sabe montar sem calcular imposto destacado:

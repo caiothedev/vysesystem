@@ -6,6 +6,7 @@ import clsx from "clsx"
 import { useEffect, useState } from "react"
 import { usePathname } from "next/navigation"
 import { useCan } from "@/_hooks/use-permission"
+import { useLowStockCount } from "@/_hooks/use-products"
 
 export default function Nav() {
     const pathname = usePathname()
@@ -13,6 +14,9 @@ export default function Nav() {
     const canSeeSuppliers = useCan("suppliers.read")
     const canSeeTax = useCan("sales.report")
     const canSeeAudit = useCan("audit.read")
+    const canSeeFinance = useCan("credit.receive")
+    const canSeeProfit = useCan("finance.manage")
+    const lowStockCount = useLowStockCount()
     const [openMenus, setOpenMenus] = useState<{ [key: string]: boolean }>({})
 
     useEffect(() => {
@@ -140,6 +144,28 @@ export default function Nav() {
                 },
             ]
         },
+        ...(canSeeFinance ? [{
+            name: "Financeiro",
+            href: "/dashboard/finance",
+            icon: (
+                <>
+                    <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" />
+                    <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" />
+                </>
+            )
+        }] : []),
+        ...(canSeeProfit ? [{
+            name: "Lucro",
+            href: "/dashboard/profit",
+            icon: (
+                <>
+                    <path d="M3 3v16a2 2 0 0 0 2 2h16" />
+                    <path d="M18 17V9" />
+                    <path d="M13 17V5" />
+                    <path d="M8 17v-3" />
+                </>
+            )
+        }] : []),
         ...(canSeeTax ? [{ 
             name: "Fiscal",
             href: "/dashboard/tax",
@@ -199,6 +225,11 @@ export default function Nav() {
                                 <span className="font-medium text-[18px]">
                                     {link.name}
                                 </span>
+                                {!isOpen && lowStockCount > 0 && (
+                                    <span title="Há produtos no estoque mínimo" className="ml-auto size-2.5 rounded-full bg-yellow-500">
+                                        <span className="sr-only">Há produtos no estoque mínimo</span>
+                                    </span>
+                                )}
                             </button>
 
                             <div
@@ -224,6 +255,11 @@ export default function Nav() {
                                                 <span className="font-medium text-[18px]">
                                                     {sub.name}
                                                 </span>
+                                                {sub.href === "/dashboard/register/products" && lowStockCount > 0 && (
+                                                    <span title="Produtos no estoque mínimo" aria-label={`${lowStockCount} no estoque mínimo`} className="ml-auto min-w-6 px-2 rounded-full border-2 border-[var(--middleground)] text-center text-[14px] text-yellow-500">
+                                                        {lowStockCount}
+                                                    </span>
+                                                )}
                                             </Link>
                                         )
                                     })}

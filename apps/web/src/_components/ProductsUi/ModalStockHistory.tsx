@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { Product } from "@vysesystem/types"
+import { formatQuantity } from "@/_lib/schemas"
 import { stockMovementTypes } from "@/_lib/constants"
 import { formatDateTime } from "@/_lib/format"
 import { useStockMovements } from "@/_hooks/use-products"
@@ -28,7 +29,7 @@ export default function ModalStockHistory({ product, onClose }: Props) {
 
     return (
         <Modal open={product !== null} title="Histórico de Estoque" onClose={onClose} className="max-w-3xl">
-            {product && <p className="text-[var(--sub-text)]">{product.code} · {product.name} · {product.quantityInStock} un em estoque</p>}
+            {product && <p className="text-[var(--sub-text)]">{product.code} · {product.name} · {formatQuantity(product.quantityInStock, product.unit)} em estoque</p>}
             <div className="overflow-x-auto">
                 <table className="w-full text-[15px]">
                     <thead>
@@ -53,9 +54,9 @@ export default function ModalStockHistory({ product, onClose }: Props) {
                                 <td className="p-2 border-t-2 border-[var(--foreground)] whitespace-nowrap">{formatDateTime(movement.createdAt)}</td>
                                 <td className="p-2 border-t-2 border-[var(--foreground)]">{stockMovementTypes[movement.type]}</td>
                                 <td className={`p-2 border-t-2 border-[var(--foreground)] text-right ${movement.quantity > 0 ? "text-green-500" : "text-red-400"}`}>
-                                    {movement.quantity > 0 ? `+${movement.quantity}` : movement.quantity}
+                                    {movement.quantity > 0 ? "+" : ""}{formatQuantity(movement.quantity)}
                                 </td>
-                                <td className="p-2 border-t-2 border-[var(--foreground)] text-right">{movement.balanceAfter}</td>
+                                <td className="p-2 border-t-2 border-[var(--foreground)] text-right">{formatQuantity(movement.balanceAfter)}</td>
                                 <td className="p-2 border-t-2 border-[var(--foreground)] text-[var(--sub-text)]">{movement.reason ?? "-"}</td>
                                 <td className="p-2 border-t-2 border-[var(--foreground)] text-[var(--sub-text)]">{movement.userName ?? "-"}</td>
                             </tr>

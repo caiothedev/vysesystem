@@ -1,15 +1,19 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import type { ClientInput } from "@/_lib/schemas"
 import { Client } from "@vysesystem/types"
+import { useCan } from "@/_hooks/use-permission"
 import { clientTags } from "@/_lib/constants"
+import CreditLimitField, { creditLimitError, parseCreditLimit } from "@/_components/Modals/CreditLimitField"
+import { toClientInput } from "@/_components/Modals/ModalAddClient"
 import FormField, { fieldClass } from "@/_components/Modals/FormField"
 
 interface Props {
     open: boolean
     client: Client | null
     onClose: () => void
-    onSave: (client: Client) => void | Promise<void>
+    onSave: (id: string, client: ClientInput) => void | Promise<void>
 }
 
 export default function ModalEditClient({ open, client, onClose, onSave }: Props) {
@@ -23,20 +27,24 @@ export default function ModalEditClient({ open, client, onClose, onSave }: Props
         tag: "",
     })
 
+    const canManageCredit = useCan("finance.manage")
+    const [creditText, setCreditText] = useState("")
     const [isSubmitting, setIsSubmitting] = useState(false)
 
     useEffect(() => {
-        if (client) setForm(client)
+        if (!client) return
+        setForm(client)
+        setCreditText(client.creditLimit === undefined ? "" : client.creditLimit.toFixed(2).replace(".", ","))
     }, [client])
 
     async function submit(e: React.FormEvent) {
         e.preventDefault()
-        if (isSubmitting || !form.name || !form.email) return
+        if (isSubmitting || !form.name || !form.email || creditLimitError(creditText)) return
 
         setIsSubmitting(true)
         
         try {
-            await onSave(form)
+            await onSave(form.id, { ...toClientInput(form), ...(canManageCredit ? { creditLimit: parseCreditLimit(creditText) } : {}) })
             onClose()
         } catch {
             // O erro já foi exibido ao usuário; o modal continua aberto para nova tentativa
@@ -46,7 +54,7 @@ export default function ModalEditClient({ open, client, onClose, onSave }: Props
     }
 
     return (
-        <div className={`fixed modal-overlay flex items-center justify-center p-3 transition-fast ${open ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"}`} onClick={onClose}>
+        <div inert={!open} className={`fixed modal-overlay flex items-center justify-center p-3 transition-fast ${open ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"}`} onClick={onClose}>
             <form onSubmit={submit} className={`bg-[var(--background)] p-6 rounded-2xl space-y-3 w-full max-w-md transition-fast ${open ? "scale-100" : "scale-95"}`} onClick={(e) => e.stopPropagation()}>
                 <h2 className="text-2xl font-semibold pb-1">Editar Cliente</h2>
                 <FormField label="Nome">
@@ -80,6 +88,7 @@ export default function ModalEditClient({ open, client, onClose, onSave }: Props
                         ))}
                     </select>
                 </FormField>
+                <CreditLimitField value={creditText} onChange={setCreditText} />
                 <div className="flex justify-end gap-3 pt-3">
                     <button type="button" onClick={onClose} className="bg-transparent hover:bg-[var(--foreground)] px-4 py-2 rounded-[15px] transition-fast cursor-pointer">
                         Cancelar

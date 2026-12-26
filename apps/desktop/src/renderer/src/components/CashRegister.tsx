@@ -171,7 +171,7 @@ function MovementModal({ register, type, onClose }: { register: CashRegisterDeta
     )
 }
 
-function CloseCashModal({ register, onClose }: { register: CashRegisterDetails, onClose: () => void }) {
+function CloseCashModal({ register, pendingSales, onClose }: { register: CashRegisterDetails, pendingSales: number, onClose: () => void }) {
     const close = useCashMutation((data: { closingAmount: number, notes?: string }) => closeCashRegister(register.id, data))
     const [counted, setCounted] = useState("")
     const [notes, setNotes] = useState("")
@@ -206,6 +206,12 @@ function CloseCashModal({ register, onClose }: { register: CashRegisterDetails, 
                 Aberto por {shown.openedByName} em {formatDateTime(shown.openedAt)}
                 {result?.closedAt && ` · fechado em ${formatDateTime(result.closedAt)}`}
             </p>
+            {!result && pendingSales > 0 && (
+                <p role="alert" className="text-sm text-yellow-500">
+                    {pendingSales === 1 ? "Há 1 venda guardada neste computador que ainda não foi enviada" : `Há ${pendingSales} vendas guardadas neste computador que ainda não foram enviadas`}.
+                    O dinheiro delas não está nestes totais: envie-as antes de fechar.
+                </p>
+            )}
             <div className="flex flex-col gap-2 rounded-[15px] bg-foreground p-4">
                 <Row label="Abertura" value={formatCurrency(shown.openingAmount)} />
                 <Row label="Vendas em dinheiro" value={`+ ${formatCurrency(summary.salesByPaymentMethod.MONEY ?? 0)}`} />
@@ -258,16 +264,17 @@ type Dialog = { kind: "open" } | { kind: "movement", type: CashMovementType } | 
 
 // Barra do caixa do operador: situação, sangria, suprimento e fechamento. Ao entrar sem caixa aberto,
 // oferece abrir um (uma vez por sessão do app), já que vendas fora de caixa não entram em nenhum fechamento
-export default function CashRegisterBar({ onDialogClose }: { onDialogClose?: () => void }) {
+export default function CashRegisterBar({ online, pendingSales, onDialogClose }: { online: boolean, pendingSales: number, onDialogClose?: () => void }) {
     const { data: register, isLoading, error } = useCurrentCashRegister()
     const [dialog, setDialog] = useState<Dialog | null>(null)
     const offered = useRef(false)
 
     useEffect(() => {
-        if (isLoading || error || offered.current) return
+        // Sem conexão não dá para abrir caixa
+        if (isLoading || error || !online || offered.current) return
         offered.current = true
         if (!register) setDialog({ kind: "open" })
-    }, [isLoading, error, register])
+    }, [isLoading, error, online, register])
 
     function closeDialog() {
         setDialog(null)
@@ -291,11 +298,12 @@ export default function CashRegisterBar({ onDialogClose }: { onDialogClose?: () 
                     <span className="text-sm text-sub-text">{register.summary.salesCount} venda(s) · {formatCurrency(register.summary.salesTotal)}</span>
                     <span className="text-sm text-sub-text">Na gaveta: <span className="text-text-head">{formatCurrency(register.summary.expectedCash)}</span></span>
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
+                {!online && <span className="text-sm text-sub-text">Totais de antes da queda da conexão</span>}
+                {online && <div className="flex flex-wrap items-center gap-2">
                     <button type="button" className={toolbarButton} onClick={() => setDialog({ kind: "movement", type: "WITHDRAWAL" })}>Sangria</button>
                     <button type="button" className={toolbarButton} onClick={() => setDialog({ kind: "movement", type: "DEPOSIT" })}>Suprimento</button>
                     <button type="button" className={`${toolbarButton} text-red-400`} onClick={() => setDialog({ kind: "close", register })}>Fechar caixa</button>
-                </div>
+                </div>}
             </>
         )
     } else {
@@ -306,15 +314,15 @@ export default function CashRegisterBar({ onDialogClose }: { onDialogClose?: () 
                         <span className="size-3 rounded-full bg-red-500" aria-hidden />
                         Caixa fechado
                     </span>
-                    <span className="text-sm text-sub-text">As vendas registradas agora não entram em nenhum caixa.</span>
+                    <span className="text-sm text-sub-text">{online ? "As vendas registradas agora não entram em nenhum caixa." : "Para abrir o caixa é preciso conexão. As vendas guardadas entram no caixa que estiver aberto quando forem enviadas."}</span>
                 </div>
-                <button
+                {online && <button
                     type="button"
                     onClick={() => setDialog({ kind: "open" })}
                     className="cursor-pointer rounded-[15px] bg-text-head px-[15px] py-[5px] font-semibold text-background transition-all duration-300 hover:brightness-90"
                 >
                     Abrir caixa
-                </button>
+                </button>}
             </>
         )
     }
@@ -328,7 +336,7 @@ export default function CashRegisterBar({ onDialogClose }: { onDialogClose?: () 
             {dialog?.kind === "movement" && register && <MovementModal register={register} type={dialog.type} onClose={closeDialog} />}
             {dialog?.kind === "close" && (
                 // Enquanto aberto, usa os totais mais recentes do mesmo caixa; depois de fechado, o modal mostra o resultado
-                <CloseCashModal register={register?.id === dialog.register.id ? register : dialog.register} onClose={closeDialog} />
+                <CloseCashModal pendingSales={pendingSales} register={register?.id === dialog.register.id ? register : dialog.register} onClose={closeDialog} />
             )}
         </>
     )

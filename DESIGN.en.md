@@ -150,7 +150,7 @@ Two global utilities, always `ease-in-out` and animating `all`:
 
 Recurring patterns:
 
-- **Modal:** the overlay fades (`opacity-0` → `opacity-100`) and the panel grows from `scale-95` to `scale-100`. When closed, it uses `pointer-events-none` (the modal stays mounted).
+- **Modal:** the overlay fades (`opacity-0` → `opacity-100`) and the panel grows from `scale-95` to `scale-100`. When closed, it uses `pointer-events-none` and `inert` (the modal stays mounted, and its fields must not take the focus from the page).
 - **Sidebar submenu:** `max-h-0 opacity-0` → `max-h-[500px] opacity-100`.
 - **Mobile drawer:** `translate-x-full` → `translate-x-0`.
 - **Accordion (FAQ):** the "+" icon rotates 45° (`group-open:rotate-45`); the dropdown chevron rotates 90°.

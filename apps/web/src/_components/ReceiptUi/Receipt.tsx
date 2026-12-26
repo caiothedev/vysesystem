@@ -1,6 +1,7 @@
 import type { Company, Sale } from "@vysesystem/types"
 import { paymentMethodLabel } from "@/_lib/constants"
-import { formatCnpj, formatCurrency, formatDateTime } from "@/_lib/format"
+import { formatCnpj, formatCurrency, formatDateOnly, formatDateTime } from "@/_lib/format"
+import { formatQuantity } from "@/_lib/schemas"
 
 function Line({ label, value, strong }: { label: string, value: string, strong?: boolean }) {
     return (
@@ -42,8 +43,8 @@ export default function Receipt({ sale, company }: { sale: Sale, company: Compan
             {sale.items.map((item, index) => (
                 <div key={item.id ?? index} className="mb-1">
                     <div>{item.productName}</div>
-                    <Line label={`${item.quantity} x ${formatCurrency(item.unitPrice)}`} value={formatCurrency(item.total)} />
-                    {(item.returnedQuantity ?? 0) > 0 && <div className="pl-2">({item.returnedQuantity} devolvido)</div>}
+                    <Line label={`${formatQuantity(item.quantity, item.unit)} x ${formatCurrency(item.unitPrice)}`} value={formatCurrency(item.total)} />
+                    {(item.returnedQuantity ?? 0) > 0 && <div className="pl-2">({formatQuantity(item.returnedQuantity ?? 0)} devolvido)</div>}
                 </div>
             ))}
             <Divider />
@@ -58,6 +59,7 @@ export default function Receipt({ sale, company }: { sale: Sale, company: Compan
                     <Line key={payment.method} label={paymentMethodLabel(payment.method)} value={formatCurrency(payment.amount + (payment.method === "MONEY" ? sale.change : 0))} />
                 ))
             )}
+            {sale.creditDueDate && <Line label="Vencimento do fiado" value={formatDateOnly(sale.creditDueDate)} />}
             {sale.change > 0 && <Line label="Troco" value={formatCurrency(sale.change)} />}
             {sale.refundedTotal > 0 && (
                 <>

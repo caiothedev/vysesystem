@@ -22,10 +22,11 @@ export default defineConfig({
         screenshot: "only-on-failure",
     },
     projects: [
-        { name: "setup", testMatch: /auth\.setup\.ts/ },
+        { name: "setup", testMatch: /auth\.setup\.ts/, use: { channel: process.env.E2E_CHANNEL } },
         {
             name: "chromium",
-            use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 }, storageState: "e2e/.auth/user.json" },
+            // E2E_CHANNEL=chrome (ou msedge) usa o navegador já instalado, sem baixar o Chromium do Playwright
+            use: { ...devices["Desktop Chrome"], channel: process.env.E2E_CHANNEL, viewport: { width: 1440, height: 900 }, storageState: "e2e/.auth/user.json" },
             dependencies: ["setup"],
         },
     ],

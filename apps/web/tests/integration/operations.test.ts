@@ -39,7 +39,7 @@ describe("ajuste de estoque", () => {
         expect(await stockOf(product.id)).toBe(6)
 
         const movement = await getDb().stockMovement.findFirstOrThrow({ where: { productId: product.id } })
-        expect([movement.type, movement.quantity, movement.balanceAfter, movement.reason]).toEqual(["ADJUSTMENT", -4, 6, "Avaria"])
+        expect([movement.type, Number(movement.quantity), Number(movement.balanceAfter), movement.reason]).toEqual(["ADJUSTMENT", -4, 6, "Avaria"])
         expect((await getDb().auditLog.findFirstOrThrow()).action).toBe("STOCK_ADJUSTED")
     })
 

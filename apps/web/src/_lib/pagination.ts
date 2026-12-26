@@ -54,7 +54,7 @@ export function contains(q: string) {
     return { contains: q, mode: "insensitive" as const }
 }
 
-// Número inteiro positivo escrito na busca (código do produto, número da venda); senão null
+// Número inteiro positivo de até 9 dígitos escrito na busca (código do produto, número da venda); senão null
 export function parseNumericQuery(q: string): number | null {
     if (!/^\d{1,9}$/.test(q)) return null
     return Number(q)

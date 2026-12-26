@@ -1,7 +1,7 @@
 import type { MemberRole } from "@vysesystem/types"
 import { getDb } from "@/_lib/db"
 import { hashPassword } from "@/_lib/password"
-import { SESSION_COOKIE, createSessionToken } from "@/_lib/session"
+import { SESSION_COOKIE, createSessionToken, recordSession } from "@/_lib/session"
 import { cookieJar } from "./cookies"
 
 export function jsonRequest(url: string, body: unknown, method = "POST"): Request {
@@ -33,9 +33,10 @@ export async function createUser(overrides: { username?: string, email?: string,
     return { user, company }
 }
 
-// Coloca o cookie de sessão no "navegador" simulado e devolve o token
+// Grava a sessão (sem o registro no banco a API responde 401), coloca o cookie no "navegador" simulado e devolve o token
 export async function signIn(userId: string, sessionVersion = 0): Promise<string> {
     const token = await createSessionToken(userId, sessionVersion)
+    await recordSession(token, new Request("http://localhost:3000/api/auth/login"))
     cookieJar.set(SESSION_COOKIE, token)
     return token
 }
@@ -72,5 +73,5 @@ export async function createProduct(companyId: string, stock: number, price = 10
 }
 
 export async function stockOf(productId: string) {
-    return (await getDb().product.findUniqueOrThrow({ where: { id: productId } })).quantityInStock
+    return Number((await getDb().product.findUniqueOrThrow({ where: { id: productId } })).quantityInStock)
 }

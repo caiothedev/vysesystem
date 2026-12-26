@@ -2,7 +2,7 @@
 
 import { useEffect } from "react"
 import { Product } from "@vysesystem/types"
-import { productSchema, type ProductInput } from "@/_lib/schemas"
+import { allowsFraction, formatQuantity, productSchema, type ProductInput } from "@/_lib/schemas"
 import { toNumber, useEntityForm } from "@/_hooks/use-entity-form"
 import FormField, { fieldClass } from "@/_components/Modals/FormField"
 import Modal, { modalPrimaryButton, modalSecondaryButton } from "@/_components/Modals/Modal"
@@ -18,10 +18,12 @@ interface Props {
 
 type ProductForm = {
     code: string
+    barcode: string
     name: string
     finalPrice: string
     unitCost: string
     quantityInStock: string
+    minStock: string
     weight: string
     ncm: string
     cfop: string
@@ -31,7 +33,7 @@ type ProductForm = {
 }
 
 const EMPTY: ProductForm = {
-    code: "", name: "", finalPrice: "", unitCost: "", quantityInStock: "", weight: "",
+    code: "", barcode: "", name: "", finalPrice: "", unitCost: "", quantityInStock: "", minStock: "", weight: "",
     ncm: "", cfop: "5102", icmsSituation: "102", icmsOrigin: "0", unit: "UN",
 }
 
@@ -52,10 +54,12 @@ function toForm(product: Product | null): ProductForm {
     if (!product) return EMPTY
     return {
         code: String(product.code),
+        barcode: product.barcode ?? "",
         name: product.name,
         finalPrice: String(product.finalPrice),
         unitCost: String(product.unitCost),
         quantityInStock: String(product.quantityInStock),
+        minStock: product.minStock ? String(product.minStock) : "",
         weight: product.weight ? String(product.weight) : "",
         ncm: product.ncm,
         cfop: product.cfop,
@@ -74,10 +78,12 @@ export default function ModalProductForm({ open, product, isSaving, onClose, onS
         initialValues: EMPTY,
         toInput: (form: ProductForm): ProductInput => ({
             code: toNumber(form.code),
+            barcode: form.barcode,
             name: form.name,
             finalPrice: toNumber(form.finalPrice) as number,
             unitCost: toNumber(form.unitCost) as number,
             quantityInStock: isEditing ? undefined : toNumber(form.quantityInStock),
+            minStock: toNumber(form.minStock) ?? 0,
             weight: toNumber(form.weight),
             ncm: form.ncm,
             cfop: form.cfop.trim(),
@@ -122,6 +128,24 @@ export default function ModalProductForm({ open, product, isSaving, onClose, onS
                         <input {...field("name")} autoFocus className={fieldClass} />
                     </FormField>
                 </div>
+                <div className="grid grid-cols-[1fr_120px] gap-3">
+                    <FormField label="Código de barras (EAN/GTIN)" error={errors.barcode}>
+                        <input
+                            {...field("barcode")}
+                            inputMode="numeric"
+                            placeholder="Opcional"
+                            // O leitor termina com Enter, que enviaria o formulário pela metade
+                            onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault() }}
+                            className={fieldClass}
+                        />
+                    </FormField>
+                    <FormField label="Unidade" error={errors.unit}>
+                        <input {...field("unit")} list="product-units" className={fieldClass} />
+                        <datalist id="product-units">
+                            {["UN", "KG", "G", "L", "ML", "M", "CX", "PCT"].map(unit => <option key={unit} value={unit} />)}
+                        </datalist>
+                    </FormField>
+                </div>
                 <div className="grid grid-cols-2 gap-3">
                     <FormField label="Preço de venda (R$)" error={errors.finalPrice}>
                         <input {...field("finalPrice")} inputMode="decimal" placeholder="0,00" className={fieldClass} />
@@ -130,36 +154,36 @@ export default function ModalProductForm({ open, product, isSaving, onClose, onS
                         <input {...field("unitCost")} inputMode="decimal" placeholder="0,00" className={fieldClass} />
                     </FormField>
                 </div>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-3 gap-3">
                     {isEditing ? (
                         <div className="flex flex-col gap-1">
                             <span className="text-[14px] text-[var(--sub-text)]">Estoque</span>
-                            <span className="px-3 py-2">{product.quantityInStock} un</span>
+                            <span className="px-3 py-2">{formatQuantity(product.quantityInStock, product.unit)}</span>
                         </div>
                     ) : (
                         <FormField label="Estoque inicial" error={errors.quantityInStock}>
-                            <input {...field("quantityInStock")} inputMode="numeric" placeholder="0" className={fieldClass} />
+                            <input {...field("quantityInStock")} inputMode="decimal" placeholder="0" className={fieldClass} />
                         </FormField>
                     )}
+                    <FormField label="Estoque mínimo" error={errors.minStock}>
+                        <input {...field("minStock")} inputMode="decimal" placeholder="Sem alerta" className={fieldClass} />
+                    </FormField>
                     <FormField label="Peso (kg)" error={errors.weight}>
                         <input {...field("weight")} inputMode="decimal" placeholder="0" className={fieldClass} />
                     </FormField>
                 </div>
-                <details className="group flex flex-col gap-3" open={Boolean(errors.ncm || errors.cfop || errors.icmsSituation || errors.unit)}>
+                <details className="group flex flex-col gap-3" open={Boolean(errors.ncm || errors.cfop || errors.icmsSituation)}>
                     <summary className="cursor-pointer list-none text-[14px] text-[var(--sub-text)] hover:text-[var(--text)] transition-fast">
                         <span className="inline-block transition-normal group-open:rotate-90 mr-2">›</span>
                         Tributação (NFC-e)
                     </summary>
                     <div className="flex flex-col gap-3 pt-3">
-                        <div className="grid grid-cols-[1fr_100px_100px] gap-3">
+                        <div className="grid grid-cols-[1fr_100px] gap-3">
                             <FormField label="NCM" error={errors.ncm}>
                                 <input {...field("ncm")} inputMode="numeric" placeholder="8 dígitos" className={fieldClass} />
                             </FormField>
                             <FormField label="CFOP" error={errors.cfop}>
                                 <input {...field("cfop")} inputMode="numeric" className={fieldClass} />
-                            </FormField>
-                            <FormField label="Unidade" error={errors.unit}>
-                                <input {...field("unit")} className={fieldClass} />
                             </FormField>
                         </div>
                         <div className="grid grid-cols-[140px_1fr] gap-3">
@@ -177,6 +201,11 @@ export default function ModalProductForm({ open, product, isSaving, onClose, onS
                         </span>
                     </div>
                 </details>
+                {allowsFraction(values.unit) && (
+                    <span className="text-[14px] text-[var(--sub-text)]">
+                        Vendido por {values.unit.trim().toUpperCase()}: o preço é por {values.unit.trim().toLowerCase()} e a quantidade aceita até 3 casas (0,350).
+                    </span>
+                )}
                 <span className="text-[14px] text-[var(--sub-text)]">
                     Margem: {margin === null ? "-" : <span className={margin < 0 ? "text-red-400" : "text-[var(--text)]"}>{margin.toLocaleString("pt-BR")}%</span>}
                 </span>

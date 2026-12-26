@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { getDb } from "@/_lib/db"
 import { HttpError, handleError, parseBody, requireAccess } from "@/_lib/api"
 import { recordAudit } from "@/_lib/audit"
+import { cancelSaleCredit, chargeStoreCredit } from "@/_lib/finance"
 import { lockOpenRegisterId } from "@/_lib/cash"
 import { FORBIDDEN, can } from "@/_lib/permissions"
 import { moveStock } from "@/_lib/stock"
@@ -34,7 +35,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         if (status === "CANCELLED" && !can(ctx.role, "sales.cancel")) throw new HttpError(FORBIDDEN, 403)
 
         const sale = await getDb().$transaction(async (tx) => {
-            const current = await tx.sale.findFirst({ where: { id, companyId }, include: { items: true, invoice: true } })
+            const current = await tx.sale.findFirst({ where: { id, companyId }, include: { items: true, invoice: true, payments: true } })
             if (!current) throw new HttpError("Venda não encontrada", 404)
             if (current.status === status) return tx.sale.findUniqueOrThrow({ where: { id }, include: saleInclude })
 
@@ -66,13 +67,20 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
             for (const item of effect ? stockItems : []) {
                 await moveStock(tx, ctx, {
                     productId: item.productId!,
-                    delta: effect === "decrement" ? -item.quantity : item.quantity,
+                    delta: effect === "decrement" ? -Number(item.quantity) : Number(item.quantity),
                     type: effect === "decrement" ? "SALE" : "SALE_CANCELLATION",
                     saleId: id,
                 })
             }
 
+            // Fiado: a dívida nasce quando a venda é concluída e some se ela for cancelada
+            if (status === "COMPLETED") {
+                const credit = current.payments.find(payment => payment.method === "STORE_CREDIT")
+                await chargeStoreCredit(tx, ctx, current, Number(credit?.amount ?? 0))
+            }
+
             if (status === "CANCELLED") {
+                await cancelSaleCredit(tx, id)
                 await recordAudit(tx, ctx, {
                     action: "SALE_CANCELLED",
                     entity: "Sale",

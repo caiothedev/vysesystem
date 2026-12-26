@@ -11,6 +11,7 @@ export function toPurchase(purchase: Prisma.PurchaseGetPayload<{ include: typeof
         supplierId: purchase.supplierId ?? undefined,
         supplierName: purchase.supplierName,
         invoiceNumber: purchase.invoiceNumber ?? undefined,
+        invoiceKey: purchase.invoiceKey ?? undefined,
         notes: purchase.notes ?? undefined,
         total: Number(purchase.total),
         status: purchase.status,
@@ -19,7 +20,7 @@ export function toPurchase(purchase: Prisma.PurchaseGetPayload<{ include: typeof
         items: purchase.items.map(item => ({
             productId: item.productId ?? undefined,
             productName: item.productName,
-            quantity: item.quantity,
+            quantity: Number(item.quantity),
             unitCost: Number(item.unitCost),
             total: Number(item.total),
         })),

@@ -3,5 +3,5 @@ export function toCents(value: number) {
     return Math.round(value * 100) / 100
 }
 
-export const PAYMENT_METHODS = ["MONEY", "PIX", "CREDIT_CARD", "DEBIT_CARD", "DIGITAL_WALLETS"] as const
+export const PAYMENT_METHODS = ["MONEY", "PIX", "CREDIT_CARD", "DEBIT_CARD", "DIGITAL_WALLETS", "STORE_CREDIT"] as const
 export type PaymentMethodValue = (typeof PAYMENT_METHODS)[number]

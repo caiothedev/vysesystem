@@ -1,8 +1,9 @@
 import type { MemberRole } from "@vysesystem/types"
 
 // O que cada papel pode fazer na empresa. As rotas de API conferem com requireAccess (em api.ts).
-// CASHIER opera o caixa: vende, emite a NFC-e, cadastra clientes e movimenta o próprio caixa.
-// MANAGER administra a loja: produtos, estoque, compras, colaboradores, cancelamentos (de venda e de NFC-e) e relatórios.
+// CASHIER opera o caixa: vende (inclusive fiado), recebe o fiado, emite a NFC-e, cadastra clientes e movimenta o próprio caixa.
+// MANAGER administra a loja: produtos, estoque, compras, colaboradores, cancelamentos (de venda e de NFC-e),
+// contas a pagar e a receber e relatórios.
 // OWNER pode tudo, inclusive editar a empresa e gerenciar os membros e seus papéis.
 const CASHIER = [
     "clients.read",
@@ -14,6 +15,7 @@ const CASHIER = [
     "sales.complete",
     "cash.operate",
     "invoices.emit",
+    "credit.receive",
 ] as const
 
 const MANAGER = [
@@ -34,6 +36,7 @@ const MANAGER = [
     "cash.manage",
     "audit.read",
     "invoices.cancel",
+    "finance.manage",
 ] as const
 
 const OWNER = [

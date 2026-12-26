@@ -77,10 +77,28 @@ Ao entrar sem caixa aberto, o app oferece abrir um (com o troco inicial). A barr
 
 Depois de cada venda, o botão "Emitir NFC-e" emite a nota da venda; com a nota autorizada, o cupom impresso (F8) sai com número, chave de acesso e protocolo. Cancelamento e consulta de nota em processamento ficam no painel web, em Pedidos.
 
+### Impressão do cupom
+
+"Visualizar" (F8) abre a janela de impressão do sistema. "Térmica" manda o cupom direto para a impressora escolhida na lista (ou para a padrão do sistema), sem janela. As duas usam o driver de impressão do sistema (`src/main/printing.ts`).
+
+### Vendas sem conexão
+
+Se o servidor não responde, o caixa continua vendendo e envia as vendas quando a conexão volta (`src/main/offline.ts`):
+
+- Com conexão, o processo principal guarda uma cópia do catálogo, do usuário logado e do caixa aberto. Sem conexão, a busca de produtos e a barra do caixa usam essa cópia.
+- Cada venda é gravada numa fila criptografada no disco (`offline-sales.bin`, na pasta de dados do app) antes de a tela confirmá-la, e sobrevive ao fechamento do app e a uma queda de energia. No Windows, nos primeiros segundos da primeira execução a chave de criptografia ainda não está no disco, então a fila é gravada em texto e criptografada 15 segundos depois. Toda venda leva uma chave de idempotência: enviá-la duas vezes não a duplica.
+- O app tenta de novo a cada 30 segundos, na ordem em que as vendas foram feitas, mantendo o preço cobrado e a hora da venda. Ela entra no caixa que estiver aberto no momento do envio.
+- Uma venda recusada pelo servidor (ex.: o estoque acabou em outro caixa nesse meio-tempo) fica na lista com o motivo, para reenviar ou descartar.
+- As vendas só são enviadas com o mesmo usuário e a mesma empresa que as fizeram.
+- Não funcionam sem conexão: login, fiado, NFC-e, busca de clientes e abertura ou fechamento do caixa.
+
+### Testes
+
+`npm run test --workspace=vysesystem-desktop` cobre o processo principal (`src/main/*.test.ts`): validação das requisições, sessão, arquivos, impressão e a fila offline. O Electron é substituído por um stub, então o executável dele não é necessário.
+
 ### Próximos passos
 
-- Impressão do cupom na impressora térmica (ESC/POS) e abertura da gaveta
-- Modo offline: registrar vendas sem internet (SQLite) e sincronizar depois
+- Abertura da gaveta e comandos ESC/POS nativos
 
 by caiothedev<br />
 #desktop

@@ -150,7 +150,7 @@ Duas utilidades globais, sempre `ease-in-out` e animando `all`:
 
 Padrões recorrentes:
 
-- **Modal:** overlay faz fade (`opacity-0` → `opacity-100`) e o painel cresce de `scale-95` para `scale-100`. Fechado, usa `pointer-events-none` (o modal continua montado).
+- **Modal:** overlay faz fade (`opacity-0` → `opacity-100`) e o painel cresce de `scale-95` para `scale-100`. Fechado, usa `pointer-events-none` e `inert` (o modal continua montado, e seus campos não podem tirar o foco da página).
 - **Submenu da sidebar:** `max-h-0 opacity-0` → `max-h-[500px] opacity-100`.
 - **Drawer mobile:** `translate-x-full` → `translate-x-0`.
 - **Accordion (FAQ):** ícone "+" gira 45° (`group-open:rotate-45`); chevron do dropdown gira 90°.

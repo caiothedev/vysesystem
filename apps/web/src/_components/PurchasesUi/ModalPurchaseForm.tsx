@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from "react"
 import { Product, Supplier } from "@vysesystem/types"
-import { createPurchaseSchema } from "@/_lib/schemas"
-import { formatCurrency } from "@/_lib/format"
+import { allowsFraction, countUnits, createPurchaseSchema, formatQuantity, isValidQuantity, lineTotal, toQuantity } from "@/_lib/schemas"
+import { formatCurrency, localDate } from "@/_lib/format"
 import { toNumber } from "@/_hooks/use-entity-form"
 import Modal, { modalPrimaryButton, modalSecondaryButton } from "@/_components/Modals/Modal"
 import { fieldClass } from "@/_components/Modals/FormField"
@@ -18,7 +18,7 @@ type Line = { product: Product, quantityText: string, unitCostText: string }
 function parseLine(line: Line) {
     const quantity = toNumber(line.quantityText)
     const unitCost = toNumber(line.unitCostText)
-    const quantityError = quantity === undefined || Number.isNaN(quantity) || !Number.isInteger(quantity) || quantity <= 0
+    const quantityError = quantity === undefined || !isValidQuantity(quantity, line.product.unit)
     const costError = unitCost === undefined || Number.isNaN(unitCost) || unitCost < 0
     return {
         quantity: quantityError ? 0 : quantity!,
@@ -34,6 +34,8 @@ export interface PurchaseFormData {
     notes?: string
     updateCost: boolean
     items: { productId: string, quantity: number, unitCost: number }[]
+    // Compra a prazo
+    payable?: { dueDate: string, installments: number }
 }
 
 interface ModalPurchaseFormProps {
@@ -50,6 +52,9 @@ export default function ModalPurchaseForm({ open, isSaving, onClose, onSave }: M
     const [invoiceNumber, setInvoiceNumber] = useState("")
     const [notes, setNotes] = useState("")
     const [updateCost, setUpdateCost] = useState(true)
+    const [isCredit, setIsCredit] = useState(false)
+    const [dueDate, setDueDate] = useState(() => localDate(30))
+    const [installments, setInstallments] = useState("1")
     const [error, setError] = useState<string | null>(null)
     const productRef = useRef<HTMLInputElement>(null)
 
@@ -61,6 +66,9 @@ export default function ModalPurchaseForm({ open, isSaving, onClose, onSave }: M
         setInvoiceNumber("")
         setNotes("")
         setUpdateCost(true)
+        setIsCredit(false)
+        setDueDate(localDate(30))
+        setInstallments("1")
         setError(null)
     }, [open])
 
@@ -71,7 +79,7 @@ export default function ModalPurchaseForm({ open, isSaving, onClose, onSave }: M
             if (existing) {
                 // Bipar o mesmo produto de novo soma uma unidade
                 return prev.map(line => line === existing
-                    ? { ...line, quantityText: String((toNumber(line.quantityText) || 0) + 1) }
+                    ? { ...line, quantityText: String(toQuantity((toNumber(line.quantityText) || 0) + 1)) }
                     : line)
             }
             return [...prev, { product, quantityText: "1", unitCostText: product.unitCost.toFixed(2) }]
@@ -83,8 +91,8 @@ export default function ModalPurchaseForm({ open, isSaving, onClose, onSave }: M
     }
 
     const parsed = lines.map(line => ({ line, ...parseLine(line) }))
-    const total = toCents(parsed.reduce((sum, item) => sum + item.quantity * item.unitCost, 0))
-    const units = parsed.reduce((sum, item) => sum + item.quantity, 0)
+    const total = toCents(parsed.reduce((sum, item) => sum + lineTotal(item.unitCost, item.quantity), 0))
+    const units = countUnits(parsed.map(item => ({ quantity: item.quantity, unit: item.line.product.unit })))
     const hasLineError = parsed.some(item => item.quantityError || item.costError)
 
     async function submit(e: React.FormEvent) {
@@ -96,6 +104,7 @@ export default function ModalPurchaseForm({ open, isSaving, onClose, onSave }: M
             invoiceNumber,
             notes,
             updateCost,
+            payable: isCredit ? { dueDate, installments: Number(installments) } : undefined,
             items: parsed.map(item => ({ productId: item.line.product.id, quantity: item.quantity, unitCost: item.unitCost })),
         })
         if (!supplier) return setError("Selecione o fornecedor")
@@ -152,7 +161,7 @@ export default function ModalPurchaseForm({ open, isSaving, onClose, onSave }: M
                                                     <div className="flex flex-col">
                                                         <span>{line.product.name}</span>
                                                         <span className="text-[13px] text-[var(--sub-text)]">
-                                                            Cód. {line.product.code} · {line.product.quantityInStock} em estoque
+                                                            Cód. {line.product.code} · {formatQuantity(line.product.quantityInStock, line.product.unit)} em estoque
                                                             {costChanged && ` · custo atual ${formatCurrency(line.product.unitCost)}`}
                                                         </span>
                                                     </div>
@@ -160,9 +169,9 @@ export default function ModalPurchaseForm({ open, isSaving, onClose, onSave }: M
                                                 <td className="p-2">
                                                     <input
                                                         type="number"
-                                                        min={1}
-                                                        step={1}
-                                                        inputMode="numeric"
+                                                        min={0}
+                                                        step={allowsFraction(line.product.unit) ? "0.001" : 1}
+                                                        inputMode="decimal"
                                                         aria-label={`Quantidade de ${line.product.name}`}
                                                         aria-invalid={quantityError}
                                                         value={line.quantityText}
@@ -183,7 +192,7 @@ export default function ModalPurchaseForm({ open, isSaving, onClose, onSave }: M
                                                         className={`${fieldClass} ${costError ? "border-red-400" : ""}`}
                                                     />
                                                 </td>
-                                                <td className="p-2 text-right whitespace-nowrap pt-4">{formatCurrency(toCents(quantity * unitCost))}</td>
+                                                <td className="p-2 text-right whitespace-nowrap pt-4">{formatCurrency(lineTotal(unitCost, quantity))}</td>
                                                 <td className="p-2 pt-4">
                                                     <button
                                                         type="button"
@@ -210,6 +219,24 @@ export default function ModalPurchaseForm({ open, isSaving, onClose, onSave }: M
                     <input type="checkbox" checked={updateCost} onChange={(e) => setUpdateCost(e.target.checked)} className="accent-[var(--text-head)] w-4 h-4" />
                     <span>Atualizar o custo dos produtos com o valor desta entrada</span>
                 </label>
+                <div className="flex flex-col gap-3">
+                    <label className="flex flex-row items-center gap-2 cursor-pointer w-fit">
+                        <input type="checkbox" checked={isCredit} onChange={(e) => setIsCredit(e.target.checked)} className="accent-[var(--text-head)] w-4 h-4" />
+                        <span>Compra a prazo: gerar contas a pagar</span>
+                    </label>
+                    {isCredit && (
+                        <div className="grid grid-cols-2 gap-3 max-w-[420px]">
+                            <label className="flex flex-col gap-1">
+                                <span className="text-[14px] text-[var(--sub-text)]">Primeiro vencimento</span>
+                                <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className={fieldClass} />
+                            </label>
+                            <label className="flex flex-col gap-1">
+                                <span className="text-[14px] text-[var(--sub-text)]">Parcelas mensais</span>
+                                <input type="number" min={1} max={36} step={1} value={installments} onChange={(e) => setInstallments(e.target.value)} className={fieldClass} />
+                            </label>
+                        </div>
+                    )}
+                </div>
                 <div className="flex flex-row items-center justify-between bg-[var(--foreground)] p-4 rounded-[15px]">
                     <span className="text-[var(--sub-text)]">
                         {lines.length} {lines.length === 1 ? "produto" : "produtos"} · {units} un

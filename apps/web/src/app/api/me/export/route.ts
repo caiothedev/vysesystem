@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { getDb } from "@/_lib/db"
 import { handleError, requireUser } from "@/_lib/api"
 import { toCashMovement, toCashRegister } from "@/_lib/cash"
+import { financialEntryInclude, toFinancialEntry } from "@/_lib/finance"
 import { purchaseInclude, toPurchase } from "@/_lib/purchases"
 import { saleInclude, toClient, toCompany, toEmployee, toProduct, toSale, toSupplier } from "@/_lib/serializers"
 import { toStockMovement } from "@/_lib/stock"
@@ -34,6 +35,7 @@ export async function GET() {
             const purchases = await db.purchase.findMany({ where, include: purchaseInclude, orderBy: { number: "asc" } })
             const stockMovements = await db.stockMovement.findMany({ where, orderBy: { createdAt: "asc" } })
             const cashRegisters = await db.cashRegister.findMany({ where, include: { movements: { orderBy: { createdAt: "asc" } } }, orderBy: { number: "asc" } })
+            const financialEntries = await db.financialEntry.findMany({ where, include: financialEntryInclude, orderBy: { createdAt: "asc" } })
 
             ownedCompanies.push({
                 company: toCompany(membership.company),
@@ -44,6 +46,7 @@ export async function GET() {
                 employees: employees.map(employee => toEmployee(employee, { showSalary: true })),
                 sales: sales.map(toSale),
                 purchases: purchases.map(toPurchase),
+                financialEntries: financialEntries.map(toFinancialEntry),
                 stockMovements: stockMovements.map(toStockMovement),
                 cashRegisters: cashRegisters.map(register => ({ ...toCashRegister(register), movements: register.movements.map(toCashMovement) })),
             })

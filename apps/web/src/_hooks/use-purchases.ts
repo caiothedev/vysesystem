@@ -21,6 +21,7 @@ function useInvalidatePurchases() {
         queryClient.invalidateQueries({ queryKey: ["products"] }),
         queryClient.invalidateQueries({ queryKey: ["stock-movements"] }),
         queryClient.invalidateQueries({ queryKey: fiscalQueryKey }),
+        queryClient.invalidateQueries({ queryKey: ["finance"] }),
     ])
 }
 

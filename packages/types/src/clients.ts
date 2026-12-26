@@ -8,4 +8,6 @@ export interface Client {
 	neighborhood: string
 	email: string
 	tag: string
+	// Limite de fiado; sem valor = sem limite
+	creditLimit?: number
 }

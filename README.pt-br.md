@@ -94,6 +94,18 @@ Vendas concluídas podem receber NFC-e (modelo 65) pelos detalhes do pedido, pel
 
 O código fica em `apps/web/src/_lib/invoices/` (regras, provedores e serviço) e as rotas em `apps/web/src/app/api/sales/[id]/invoice/`.
 
+### Vendas, estoque e financeiro
+
+- **Código de barras:** produtos aceitam EAN-8, UPC-A, EAN-13 ou GTIN-14, único por empresa; o PDV encontra o produto ao bipar.
+- **Quantidade fracionada:** produtos vendidos em unidades como `KG`, `G`, `L`, `ML` e `M` aceitam até 3 casas decimais; os demais, só números inteiros.
+- **Limite de desconto:** cada empresa define o desconto máximo por venda nas configurações dela (de 0 a 50%, 50% por padrão). Vale para todos os papéis, inclusive nas vendas sem conexão.
+- **Venda duplicada:** `POST /api/sales` aceita uma `idempotencyKey` (UUID). Repetir a requisição com a mesma chave devolve a venda já criada.
+- **Estoque mínimo:** produtos no mínimo ou abaixo dele aparecem no aviso do menu e no filtro "Estoque baixo".
+- **Importação de produtos:** CSV (modelo no próprio diálogo) ou o XML da NF-e do fornecedor, sempre com prévia. O XML também pode registrar a entrada de mercadoria e transformar as duplicatas em contas a pagar. A planilha nunca muda o estoque de produtos já cadastrados.
+- **Fiado:** forma de pagamento que exige cliente e gera uma conta a receber, com vencimento padrão em 30 dias. O limite de fiado do cliente só pode ser alterado por gerente e proprietário.
+- **Contas a pagar e a receber:** `/dashboard/finance`, com baixa parcial, estorno e, em dinheiro, a movimentação no caixa aberto.
+- **Lucro:** `/dashboard/profit` mostra faturamento, custo das mercadorias, despesas e lucro do mês. O custo é gravado em cada venda; as vendas anteriores a isso usam o custo atual do produto como estimativa.
+
 ### Papéis
 
 Cada membro de uma empresa tem um papel, conferido em todas as rotas da API (a tabela completa fica em `apps/web/src/_lib/permissions.ts`):
@@ -101,8 +113,8 @@ Cada membro de uma empresa tem um papel, conferido em todas as rotas da API (a t
 | Papel | Pode |
 | --- | --- |
 | `OWNER` (proprietário) | Tudo, inclusive editar a empresa e gerenciar os membros (`/api/company/members`) |
-| `MANAGER` (gerente) | Produtos, estoque, entradas de mercadoria, fornecedores, colaboradores (com salário), cancelar vendas e NFC-e, devolver itens, relatórios, auditoria e os caixas de todos |
-| `CASHIER` (caixa) | Vender, emitir NFC-e, concluir vendas pendentes, cadastrar e editar clientes, ver produtos e colaboradores (sem salário) e operar o próprio caixa |
+| `MANAGER` (gerente) | Produtos, estoque, entradas de mercadoria, fornecedores, colaboradores (com salário), cancelar vendas e NFC-e, devolver itens, contas a pagar e a receber, limite de fiado, relatórios, auditoria e os caixas de todos |
+| `CASHIER` (caixa) | Vender, emitir NFC-e, concluir vendas pendentes, cadastrar e editar clientes, receber fiado, ver produtos e colaboradores (sem salário) e operar o próprio caixa |
 
 Bancos que existiam antes dos papéis: na migração, todos os membros viram `OWNER` (antes todos podiam tudo). A migração `20261207000000_roles_stock_cash` também renumera as vendas por empresa, em ordem cronológica.
 
@@ -137,7 +149,7 @@ Execute na raiz do repositório:
 | `npm run typecheck` | Checagem de tipos de todos os workspaces |
 | `npm run test` | Testes unitários (Vitest, sem banco) |
 | `npm run test:integration` | Testes de integração das rotas de API contra o Postgres de `DATABASE_URL` |
-| `npm run test:e2e` | Testes de ponta a ponta (Playwright): login, caixa, venda com pagamento dividido, devolução, cupom e troca de empresa |
+| `npm run test:e2e` | Testes de ponta a ponta (Playwright): cadastro, login, troca de senha, caixa, venda com pagamento dividido, devolução, cupom, NFC-e, importação de produtos, fiado e troca de empresa |
 | `npm run check` | Lint + typecheck + testes unitários |
 
 Os testes de integração apagam todas as tabelas a cada teste, por isso só rodam se o nome do banco terminar em `_test` (ex.: `DATABASE_URL=postgresql://postgres:postgres@localhost:5432/vysesystem_test`). Aplique as migrações nele antes com `npm run db:deploy --workspace=vysesystem-web`.
@@ -146,7 +158,7 @@ Os testes E2E sobem o app na porta 3100 (`next dev` localmente, `next start` no 
 
 ```bash
 DATABASE_URL=postgresql://postgres:postgres@localhost:5432/vysesystem_e2e npm run db:deploy --workspace=vysesystem-web
-npx playwright install chromium   # uma vez, dentro de apps/web
+npx playwright install chromium   # uma vez, dentro de apps/web (ou use E2E_CHANNEL=chrome para o Chrome já instalado)
 DATABASE_URL=postgresql://postgres:postgres@localhost:5432/vysesystem_e2e npm run test:e2e
 ```
 

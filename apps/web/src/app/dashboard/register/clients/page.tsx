@@ -16,6 +16,8 @@ import { clientTags } from "@/_lib/constants"
 import { useClients, useCreateClient, useDeleteClients, useUpdateClient } from "@/_hooks/use-clients"
 import { useDebouncedValue } from "@/_hooks/use-debounced-value"
 import { Client } from "@vysesystem/types"
+import type { ClientInput } from "@/_lib/schemas"
+import { formatCurrency } from "@/_lib/format"
 
 import CheckboxInput from "@/_components/RegisterUi/CheckboxInput"
 import { SearchInput } from "@/_components/RegisterUi/SearchInput"
@@ -130,6 +132,15 @@ export default function Clients() {
             accessorKey: "phone",
             header: "Telefone",
         },
+        {
+            accessorKey: "creditLimit",
+            header: "Limite de fiado",
+            enableSorting: false,
+            cell: ({ getValue }) => {
+                const limit = getValue() as number | undefined
+                return limit === undefined ? "Sem limite" : formatCurrency(limit)
+            },
+        },
     ]
 
     const table = useReactTable({
@@ -160,7 +171,7 @@ export default function Clients() {
         onRowSelectionChange: setRowSelection,
     })
 
-    async function handleAddClient({ id: _, ...client }: Client) {
+    async function handleAddClient(client: ClientInput) {
         await createClient.mutateAsync(client)
     }
 
@@ -172,7 +183,7 @@ export default function Clients() {
         setIsEditModalOpen(true)
     }
 
-    async function handleUpdateClient({ id, ...data }: Client) {
+    async function handleUpdateClient(id: string, data: ClientInput) {
         await updateClient.mutateAsync({ id, data })
     }
 

@@ -3,10 +3,11 @@
 import { useCallback, useState } from "react"
 import { z } from "zod"
 
-// Converte o texto de um input numérico; vazio vira undefined para o schema decidir se é obrigatório
+// Converte o texto de um input numérico; vazio vira undefined para o schema decidir se é obrigatório.
+// Com vírgula, segue o formato brasileiro ("1.234,56")
 export function toNumber(value: string): number | undefined {
     const trimmed = value.trim()
-    return trimmed === "" ? undefined : Number(trimmed.replace(",", "."))
+    return trimmed === "" ? undefined : Number(trimmed.includes(",") ? trimmed.replace(/\./g, "").replace(",", ".") : trimmed)
 }
 
 interface UseEntityFormProps<TValues extends Record<string, string>, TSchema extends z.ZodType> {

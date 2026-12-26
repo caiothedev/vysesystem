@@ -88,6 +88,7 @@ async function main() {
                     create: sale.items.map(item => ({
                         productId: ids("product", item.productId),
                         productName: item.productName,
+                        unitCost: products.find(p => p.id === item.productId)?.unitCost,
                         quantity: item.quantity,
                         unitPrice: item.unitPrice,
                         total: item.total,

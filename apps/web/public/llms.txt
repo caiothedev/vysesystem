@@ -8,7 +8,7 @@ Informações importantes:
 - Preço: gratuito, sem mensalidade. Basta criar uma conta para usar todas as funcionalidades.
 - Plataformas: app web (Next.js), app desktop de caixa (Electron, para Windows, macOS e Linux) e app mobile (Expo / React Native). O desktop é um cliente da mesma API do web; todos usam os mesmos tipos de domínio.
 - Código-fonte: monorepo público no GitHub, mantido por caiothedev. É também um projeto de estudo, sem fins lucrativos.
-- Formas de pagamento aceitas numa venda: dinheiro, PIX, cartão de crédito, cartão de débito e carteiras digitais.
+- Formas de pagamento aceitas numa venda: dinheiro, PIX, cartão de crédito, cartão de débito, carteiras digitais e fiado (exige cliente).
 - Cada usuário pode pertencer a várias empresas e trabalha sempre na empresa ativa; todos os dados (produtos, clientes, vendas etc.) ficam isolados por empresa.
 - Em cada empresa, o membro tem um papel: proprietário (`OWNER`, pode tudo, inclusive editar a empresa e gerenciar membros), gerente (`MANAGER`, administra produtos, estoque, compras, colaboradores, cancelamentos, relatórios e auditoria) ou caixa (`CASHIER`, vende, conclui vendas pendentes, cadastra clientes e opera o próprio caixa).
 
@@ -34,7 +34,9 @@ Informações importantes:
 - [Pedidos](https://vysesystem.com/dashboard/orders): vendas pendentes, concluídas e canceladas
 - [Entradas](https://vysesystem.com/dashboard/purchases): compras de fornecedores que repõem o estoque, com nota fiscal, custo pago e cancelamento (gerente e proprietário)
 - [Fiscal](https://vysesystem.com/dashboard/tax): relatórios e registros fiscais (ainda não disponível)
-- [Produtos](https://vysesystem.com/dashboard/register/products): código, preço de venda, custo unitário, estoque e peso
+- [Financeiro](https://vysesystem.com/dashboard/finance): contas a pagar, contas a receber e fiado dos clientes
+- [Lucro](https://vysesystem.com/dashboard/profit): faturamento, custo das mercadorias, despesas e lucro do mês (gerente e proprietário)
+- [Produtos](https://vysesystem.com/dashboard/register/products): código, código de barras, preço de venda, custo unitário, estoque, estoque mínimo e peso; importação por CSV ou XML da NF-e
 - [Clientes](https://vysesystem.com/dashboard/register/clients): contato, CPF/CNPJ, endereço e etiquetas (novo, frequente, inativo)
 - [Colaboradores](https://vysesystem.com/dashboard/register/employees): cargo, salário, data de admissão e turno (manhã, tarde, noite, integral)
 - [Fornecedores](https://vysesystem.com/dashboard/register/suppliers): nome, CNPJ, e-mail e telefone
@@ -44,7 +46,10 @@ Informações importantes:
 ## Regras de negócio
 
 - Uma venda tem itens, subtotal, desconto, total, forma de pagamento, operador de caixa (colaborador) e cliente opcionais.
-- Os preços dos itens vêm sempre do cadastro do produto, nunca de quem envia a venda. O desconto não pode passar do subtotal.
+- Os preços dos itens vêm sempre do cadastro do produto, nunca de quem envia a venda. O desconto não pode passar do limite definido pela empresa (no máximo 50% do subtotal). Produtos por peso, volume ou metro aceitam até 3 casas decimais na quantidade.
+- Uma venda pode levar uma `idempotencyKey` (UUID): repetir o envio com a mesma chave devolve a venda já criada, sem duplicar.
+- Venda no fiado gera uma conta a receber do cliente, respeitando o limite de fiado dele.
+- O app desktop registra vendas sem conexão e as envia quando ela volta.
 - Status de uma venda: `PENDING` (pendente), `COMPLETED` (concluída) e `CANCELLED` (cancelada).
 - Transições permitidas: pendente → concluída (baixa o estoque), pendente → cancelada, concluída → cancelada (devolve o estoque). Uma venda cancelada não muda mais.
 - O estoque nunca fica negativo: se faltar produto, a venda é recusada com erro 409.
@@ -70,7 +75,11 @@ A API REST fica em `https://vysesystem.com/api`, recebe e devolve JSON e usa a s
 - `GET|POST /api/cash-registers`, `GET /api/cash-registers/current`, `GET /api/cash-registers/{id}`: caixas (abertura, caixa atual e detalhes com totais)
 - `POST /api/cash-registers/{id}/movements`, `POST /api/cash-registers/{id}/close`: sangria/suprimento e fechamento
 - `GET /api/audit-logs?action=&entity=&entityId=&from=&to=`: registros de auditoria
-- `GET|POST /api/clients`, `PATCH|DELETE /api/clients/{id}`: clientes
+- `POST /api/products/import`: importação por CSV ou XML da NF-e (com prévia)
+- `GET|POST /api/clients`, `PATCH|DELETE /api/clients/{id}`, `GET /api/clients/{id}/credit`: clientes e situação do fiado
+- `GET|POST /api/finance/entries`, `PATCH /api/finance/entries/{id}`: contas a pagar e a receber
+- `POST /api/finance/entries/{id}/payments`, `DELETE /api/finance/entries/{id}/payments/{paymentId}`: baixa e estorno
+- `GET /api/finance/summary`, `GET /api/finance/profit?month=`: totais em aberto e relatório de lucro
 - `GET|POST /api/employees`, `PATCH|DELETE /api/employees/{id}`: colaboradores
 - `GET|POST /api/suppliers`, `PATCH|DELETE /api/suppliers/{id}`: fornecedores
 - `GET|POST /api/sales`, `GET|PATCH /api/sales/{id}`: vendas; o `PATCH` altera apenas o status

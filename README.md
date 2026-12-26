@@ -5,7 +5,7 @@ Vysesystem is a non-profit **POS (Point of Sale)** and **CRM (Customer Relations
 It is available on three platforms:
 
 - **Web** (`apps/web`): the full dashboard in the browser, plus the API used by the other apps.
-- **Desktop** (`apps/desktop`): a cash register app for Windows, macOS and Linux, built with Electron.
+- **Desktop** (`apps/desktop`): a cash register app for Windows, macOS and Linux, built with Electron, that keeps selling without a connection.
 - **Mobile** (`apps/mobile`): an Expo app to keep track of the store from your phone.
 
 The system simulates features common to a POS, such as product listings and organized interfaces, prioritizing user experience, responsiveness and code organization.
@@ -94,6 +94,18 @@ Completed sales can get an NFC-e (model 65) from the order details, from the "Ve
 
 The code lives in `apps/web/src/_lib/invoices/` (rules, providers and service) and the routes in `apps/web/src/app/api/sales/[id]/invoice/`.
 
+### Sales, stock and finance
+
+- **Barcode:** products accept an EAN-8, UPC-A, EAN-13 or GTIN-14, unique per company; the POS finds the product by scanning it.
+- **Fractional quantities:** products sold in units such as `KG`, `G`, `L`, `ML` and `M` accept up to 3 decimal places; the others only whole numbers.
+- **Discount limit:** each company sets the maximum discount per sale in its settings (0 to 50%, 50% by default). It applies to every role, including on offline sales.
+- **Duplicate sales:** `POST /api/sales` accepts an `idempotencyKey` (UUID). Repeating a request with the same key returns the sale already created.
+- **Minimum stock:** products at or below their minimum show up in the sidebar badge and in the "Estoque baixo" (Low stock) filter.
+- **Product import:** CSV (template in the dialog) or the supplier's NF-e XML, always with a preview. The XML can also record the goods receipt and turn its installments into payables. The spreadsheet never changes the stock of existing products.
+- **Store credit (fiado):** a payment method that requires a client and creates a receivable, due in 30 days by default. The client's credit limit can only be changed by managers and owners.
+- **Payables and receivables:** `/dashboard/finance`, with partial payments, reversal and, for cash, the movement in the open cash register.
+- **Profit:** `/dashboard/profit` shows the month's revenue, cost of goods, expenses and profit. The cost is recorded on each sale; sales from before that use the product's current cost as an estimate.
+
 ### Roles
 
 Each member of a company has a role, checked on every API route (the full table is in `apps/web/src/_lib/permissions.ts`):
@@ -101,8 +113,8 @@ Each member of a company has a role, checked on every API route (the full table 
 | Role | Can |
 | --- | --- |
 | `OWNER` (owner) | Everything, including editing the company and managing its members (`/api/company/members`) |
-| `MANAGER` (manager) | Products, stock, goods receipts, suppliers, employees (with salary), cancelling sales and NFC-e, item returns, reports, audit log and everyone's cash registers |
-| `CASHIER` (cashier) | Selling, issuing the NFC-e, completing pending sales, registering and editing clients, viewing products and employees (without salary) and operating their own cash register |
+| `MANAGER` (manager) | Products, stock, goods receipts, suppliers, employees (with salary), cancelling sales and NFC-e, item returns, payables and receivables, credit limits, reports, audit log and everyone's cash registers |
+| `CASHIER` (cashier) | Selling, issuing the NFC-e, completing pending sales, registering and editing clients, receiving store credit, viewing products and employees (without salary) and operating their own cash register |
 
 Databases that existed before roles: in the migration, every member becomes `OWNER` (before, everyone could do everything). The `20261207000000_roles_stock_cash` migration also renumbers sales per company, in chronological order.
 
@@ -137,7 +149,7 @@ Run at the repository root:
 | `npm run typecheck` | Type checking of all workspaces |
 | `npm run test` | Unit tests (Vitest, no database) |
 | `npm run test:integration` | Integration tests of the API routes against the Postgres in `DATABASE_URL` |
-| `npm run test:e2e` | End-to-end tests (Playwright): login, cash register, split-payment sale, return, receipt and company switching |
+| `npm run test:e2e` | End-to-end tests (Playwright): sign-up, login, password change, cash register, split-payment sale, return, receipt, NFC-e, product import, store credit and company switching |
 | `npm run check` | Lint + typecheck + unit tests |
 
 The integration tests wipe every table on each test, so they only run if the database name ends in `_test` (e.g. `DATABASE_URL=postgresql://postgres:postgres@localhost:5432/vysesystem_test`). Apply the migrations to it first with `npm run db:deploy --workspace=vysesystem-web`.
@@ -146,7 +158,7 @@ The E2E tests start the app on port 3100 (`next dev` locally, `next start` in CI
 
 ```bash
 DATABASE_URL=postgresql://postgres:postgres@localhost:5432/vysesystem_e2e npm run db:deploy --workspace=vysesystem-web
-npx playwright install chromium   # once, inside apps/web
+npx playwright install chromium   # once, inside apps/web (or set E2E_CHANNEL=chrome to use the installed Chrome)
 DATABASE_URL=postgresql://postgres:postgres@localhost:5432/vysesystem_e2e npm run test:e2e
 ```
 

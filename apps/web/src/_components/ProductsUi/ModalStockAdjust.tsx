@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 import clsx from "clsx"
 import { Product } from "@vysesystem/types"
-import { stockAdjustmentSchema } from "@/_lib/schemas"
+import { allowsFraction, formatQuantity, isValidQuantity, stockAdjustmentSchema, toQuantity } from "@/_lib/schemas"
 import { stockAdjustmentReasons } from "@/_lib/constants"
 import FormField, { fieldClass } from "@/_components/Modals/FormField"
 import Modal, { modalPrimaryButton, modalSecondaryButton } from "@/_components/Modals/Modal"
@@ -32,18 +32,21 @@ export default function ModalStockAdjust({ product, isSaving, onClose, onSave }:
         setError(null)
     }, [product])
 
+    const unit = product?.unit ?? "UN"
+    const fractional = allowsFraction(unit)
     const amount = Number(quantity)
-    const validAmount = Number.isInteger(amount) && amount > 0
+    // Produto por unidade com saldo quebrado (veio de kg, por exemplo): aceita a fração que o deixa inteiro de novo
+    const validAmount = isValidQuantity(amount, unit) || (!Number.isInteger(product?.quantityInStock ?? 0) && isValidQuantity(amount, "KG"))
     const current = product?.quantityInStock ?? 0
-    const after = validAmount ? current + (direction === "in" ? amount : -amount) : null
+    const after = validAmount ? toQuantity(current + (direction === "in" ? amount : -amount)) : null
 
     async function submit(e: React.FormEvent) {
         e.preventDefault()
         if (isSaving || !product) return
 
         const parsed = stockAdjustmentSchema.safeParse({ quantity: validAmount ? (direction === "in" ? amount : -amount) : NaN, reason })
-        if (!validAmount) return setError("Informe uma quantidade inteira maior que zero")
-        if (after !== null && after < 0) return setError(`Só há ${current} un em estoque`)
+        if (!validAmount) return setError(fractional ? "Informe uma quantidade maior que zero, com até 3 casas" : "Informe uma quantidade inteira maior que zero")
+        if (after !== null && after < 0) return setError(`Só há ${formatQuantity(current, unit)} em estoque`)
         if (!parsed.success) return setError(parsed.error.issues[0]?.message ?? "Dados inválidos")
 
         try {
@@ -58,7 +61,7 @@ export default function ModalStockAdjust({ product, isSaving, onClose, onSave }:
         <Modal open={product !== null} title="Ajustar Estoque" onClose={onClose} locked={isSaving}>
             <form onSubmit={submit} className="flex flex-col gap-3" noValidate>
                 <p className="text-[var(--sub-text)]">
-                    {product ? <><span className="text-[var(--text)]">{product.code} · {product.name}</span> tem {current} un em estoque.</> : null}
+                    {product ? <><span className="text-[var(--text)]">{product.code} · {product.name}</span> tem {formatQuantity(current, unit)} em estoque.</> : null}
                 </p>
                 <div role="radiogroup" aria-label="Tipo de ajuste" className="grid grid-cols-2 gap-2">
                     {([["in", "Entrada (+)"], ["out", "Saída (-)"]] as const).map(([value, label]) => (
@@ -77,12 +80,12 @@ export default function ModalStockAdjust({ product, isSaving, onClose, onSave }:
                         </button>
                     ))}
                 </div>
-                <FormField label="Quantidade">
+                <FormField label={`Quantidade (${unit.toLowerCase()})`}>
                     <input
                         type="number"
-                        min={1}
-                        step={1}
-                        inputMode="numeric"
+                        min={0}
+                        step={fractional ? "0.001" : 1}
+                        inputMode="decimal"
                         autoFocus
                         value={quantity}
                         onChange={(e) => { setQuantity(e.target.value); setError(null) }}
@@ -105,7 +108,7 @@ export default function ModalStockAdjust({ product, isSaving, onClose, onSave }:
                     ))}
                 </div>
                 <span className="text-[14px] text-[var(--sub-text)]">
-                    Estoque depois do ajuste: <span className={after !== null && after < 0 ? "text-red-400" : "text-[var(--text)]"}>{after === null ? "-" : `${after} un`}</span>
+                    Estoque depois do ajuste: <span className={after !== null && after < 0 ? "text-red-400" : "text-[var(--text)]"}>{after === null ? "-" : formatQuantity(after, unit)}</span>
                 </span>
                 {error && <span role="alert" className="text-[13px] text-red-400">{error}</span>}
                 <div className="flex justify-end gap-3 pt-3">

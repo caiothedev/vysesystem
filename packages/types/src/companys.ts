@@ -11,5 +11,7 @@ export type Company = {
     stateRegistration: string
     uf: string
     taxRegime: TaxRegime
+    // Maior desconto de uma venda, em % do subtotal (0 a 50)
+    maxDiscountPercent: number
     createdAt: string
 }

@@ -87,7 +87,7 @@ describe("POST /api/sales/[id]/returns", () => {
         expect(await stockOf(product.id)).toBe(7)
 
         const movement = await getDb().stockMovement.findFirstOrThrow({ where: { type: "SALE_RETURN" } })
-        expect([movement.quantity, movement.balanceAfter]).toEqual([2, 7])
+        expect([Number(movement.quantity), Number(movement.balanceAfter)]).toEqual([2, 7])
 
         const register = await (await currentRegister()).json()
         expect(register.summary.refundsTotal).toBe(16)

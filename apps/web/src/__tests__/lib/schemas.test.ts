@@ -130,10 +130,11 @@ describe("updateProfileSchema", () => {
 })
 
 describe("stockAdjustmentSchema", () => {
-    it("aceita entrada e saída inteiras com motivo", () => {
+    it("aceita entrada e saída com motivo e até 3 casas (kg, L)", () => {
         expect(stockAdjustmentSchema.parse({ quantity: -3, reason: " Avaria " })).toEqual({ quantity: -3, reason: "Avaria" })
         expect(stockAdjustmentSchema.safeParse({ quantity: 0, reason: "x" }).success).toBe(false)
-        expect(stockAdjustmentSchema.safeParse({ quantity: 1.5, reason: "x" }).success).toBe(false)
+        expect(stockAdjustmentSchema.safeParse({ quantity: 1.5, reason: "x" }).success).toBe(true)
+        expect(stockAdjustmentSchema.safeParse({ quantity: 1.2345, reason: "x" }).success).toBe(false)
         expect(stockAdjustmentSchema.safeParse({ quantity: 1, reason: "  " }).success).toBe(false)
     })
 })

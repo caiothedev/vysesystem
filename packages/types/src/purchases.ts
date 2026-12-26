@@ -14,6 +14,8 @@ export type Purchase = {
     supplierId?: string
     supplierName: string
     invoiceNumber?: string
+    // Chave de acesso, quando a entrada veio do XML da NF-e
+    invoiceKey?: string
     notes?: string
     total: number
     status: PurchaseStatus

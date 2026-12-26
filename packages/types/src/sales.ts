@@ -18,6 +18,10 @@ export type Sale = {
     cashRegisterId?: string
     items: SaleItem[]
     status: SaleStatus
+    // Vencimento do fiado: "2026-12-31"
+    creditDueDate?: string
+    // Feita sem conexão no app desktop e enviada depois
+    offline?: boolean
     createdAt: Date
     invoice?: Invoice
 }
@@ -26,6 +30,7 @@ export type SaleItem = {
     id?: string
     productId: string
     productName: string
+    unit?: string
     quantity: number
     unitPrice: number
     total: number
@@ -67,3 +72,5 @@ export type PaymentMethod =
     | "CREDIT_CARD"
     | "DEBIT_CARD"
     | "DIGITAL_WALLETS"
+    // Fiado
+    | "STORE_CREDIT"

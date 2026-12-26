@@ -147,7 +147,7 @@ describe("numeração, histórico e permissões das vendas", () => {
         expect((await (await postSale({ items: [{ productId: foreign.id, quantity: 1 }] })).json()).number).toBe(1)
 
         const movements = await getDb().stockMovement.findMany({ where: { productId: product.id }, orderBy: { createdAt: "asc" } })
-        expect(movements.map(m => [m.type, m.quantity, m.balanceAfter, m.saleId])).toEqual([
+        expect(movements.map(m => [m.type, Number(m.quantity), Number(m.balanceAfter), m.saleId])).toEqual([
             ["SALE", -2, 8, first.id],
             ["SALE", -1, 7, second.id],
         ])
@@ -160,7 +160,7 @@ describe("numeração, histórico e permissões das vendas", () => {
         expect((await patchStatus(sale.id, "CANCELLED")).status).toBe(200)
 
         const last = await getDb().stockMovement.findFirstOrThrow({ where: { productId: product.id }, orderBy: { createdAt: "desc" } })
-        expect([last.type, last.quantity, last.balanceAfter]).toEqual(["SALE_CANCELLATION", 3, 10])
+        expect([last.type, Number(last.quantity), Number(last.balanceAfter)]).toEqual(["SALE_CANCELLATION", 3, 10])
 
         const audit = await getDb().auditLog.findFirstOrThrow({ where: { companyId } })
         expect(audit.action).toBe("SALE_CANCELLED")

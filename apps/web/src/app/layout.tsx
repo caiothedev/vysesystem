@@ -1,8 +1,9 @@
-import type { Metadata } from "next"
 import { Geologica } from "next/font/google"
 import Script from "next/script"
 import { AuthProvider } from "@/_contexts/AuthContext"
 import { QueryProvider } from "@/_contexts/QueryProvider"
+import { SITE_URL } from "@/_lib/site"
+import { metadata } from "./seo-metadata"
 import "./globals.css"
 
 const geologica = Geologica({
@@ -11,49 +12,7 @@ const geologica = Geologica({
     variable: "--font-geologica",
 })
 
-export const metadata: Metadata = {
-    title: "Vysesystem",
-    description: "Usado por milhares de clientes! O sistema ERP que conecta todas as áreas da sua empresa de ponta a ponta.",
-    keywords: [
-        "vysesystem", "pdv", "caiothedev",
-        "crm", "erp", "gestão empresarial"
-    ],
-    openGraph: {
-        type: "website",
-        locale: "pt_BR",
-        images: [{
-            url: "https://vysesystem.com/ogimage.png",
-            width: 2400,
-            height: 1260,
-            alt: "Preview do Vysesystem",
-            type: "image/png"
-        }],
-        countryName: "Brasil",
-    },
-    twitter: {
-        card: "summary_large_image",
-        site: "@caioba2007",
-        images: ["https://vysesystem.com/ogimage.png"],
-    },
-    robots: {
-        index: true,
-        follow: true,
-        googleBot: {
-            index: true,
-            follow: true,
-            "max-image-preview": "large",
-        },
-    },
-    alternates: {
-        languages: {
-            "pt-BR": "/"
-        }
-    },
-    other: {
-        "google": "notranslate",
-        "application-name": "Vysesystem",
-    }
-}
+export { metadata }
 
 const schema = {
     "@context": "https://schema.org",
@@ -61,15 +20,15 @@ const schema = {
         {
             "@type": "Organization",
             "name": "Vysesystem",
-            "url": "https://vysesystem.com",
-            "logo": "https://vysesystem.com/logo.png"
+            "url": SITE_URL,
+            "logo": `${SITE_URL}/logo.png`
         },
         {
             "@type": "SoftwareApplication",
             "name": "Vysesystem ERP, PDV, CRM",
             "applicationCategory": "BusinessApplication",
             "operatingSystem": "Web",
-            "url": "https://vysesystem.com",
+            "url": SITE_URL,
             "description": "Sistema ERP com PDV e CRM, financeiro e gestão empresarial.",
             "offers": {
                 "@type": "Offer",

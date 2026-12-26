@@ -3,6 +3,7 @@ import type { StockMovement as StockMovementDto } from "@vysesystem/types"
 import type { Prisma, StockMovementType } from "@/generated/prisma/client"
 import type { AccessContext } from "@/_lib/api"
 import { HttpError } from "@/_lib/errors"
+import { allowsFraction, toQuantity } from "@/_lib/schemas"
 
 type MoveStockInput = {
     productId: string
@@ -17,7 +18,7 @@ type MoveStockInput = {
 // Único caminho para mudar o estoque: atualiza o produto e grava a movimentação com o saldo resultante.
 // Saídas usam o filtro gte para nunca deixar o estoque negativo, mesmo com operações simultâneas.
 export async function moveStock(tx: Prisma.TransactionClient, ctx: AccessContext, input: MoveStockInput): Promise<number> {
-    if (!Number.isInteger(input.delta) || input.delta === 0) throw new Error(`delta inválido: ${input.delta}`)
+    if (toQuantity(input.delta) !== input.delta || input.delta === 0) throw new Error(`delta inválido: ${input.delta}`)
 
     const { count } = await tx.product.updateMany({
         where: {
@@ -31,10 +32,18 @@ export async function moveStock(tx: Prisma.TransactionClient, ctx: AccessContext
     // A linha atualizada fica travada até o fim da transação, então o saldo lido aqui é o que acabamos de gravar
     const product = await tx.product.findFirst({
         where: { id: input.productId, companyId: ctx.companyId },
-        select: { name: true, quantityInStock: true },
+        select: { name: true, unit: true, quantityInStock: true },
     })
     if (!product) throw new HttpError("Produto não encontrado", 404)
     if (count === 0) throw new HttpError(`Estoque insuficiente para ${product.name}`, 409)
+
+    const balance = Number(product.quantityInStock)
+    // Produto vendido por unidade não fica com saldo quebrado. Devolução e cancelamento passam: podem ser de uma
+    // venda feita quando o produto ainda era por peso. Ajuste que zera a fração também passa
+    const isEntry = input.type === "SALE" || input.type === "PURCHASE" || input.type === "ADJUSTMENT"
+    if (isEntry && !allowsFraction(product.unit) && !Number.isInteger(input.delta) && !Number.isInteger(balance)) {
+        throw new HttpError(`${product.name} é vendido em ${product.unit}: use uma quantidade inteira`, 400)
+    }
 
     await tx.stockMovement.create({
         data: {
@@ -43,7 +52,7 @@ export async function moveStock(tx: Prisma.TransactionClient, ctx: AccessContext
             productName: product.name,
             type: input.type,
             quantity: input.delta,
-            balanceAfter: product.quantityInStock,
+            balanceAfter: balance,
             reason: input.reason,
             saleId: input.saleId,
             purchaseId: input.purchaseId,
@@ -52,7 +61,7 @@ export async function moveStock(tx: Prisma.TransactionClient, ctx: AccessContext
         },
     })
 
-    return product.quantityInStock
+    return balance
 }
 
 export function toStockMovement(movement: Prisma.StockMovementModel): StockMovementDto {
@@ -61,8 +70,8 @@ export function toStockMovement(movement: Prisma.StockMovementModel): StockMovem
         productId: movement.productId ?? undefined,
         productName: movement.productName,
         type: movement.type,
-        quantity: movement.quantity,
-        balanceAfter: movement.balanceAfter,
+        quantity: Number(movement.quantity),
+        balanceAfter: Number(movement.balanceAfter),
         reason: movement.reason ?? undefined,
         saleId: movement.saleId ?? undefined,
         purchaseId: movement.purchaseId ?? undefined,

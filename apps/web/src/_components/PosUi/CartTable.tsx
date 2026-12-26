@@ -1,6 +1,8 @@
 "use client"
 
+import { useEffect, useState } from "react"
 import { Product } from "@vysesystem/types"
+import { allowsFraction, formatQuantity, isValidQuantity, lineTotal } from "@/_lib/schemas"
 import { formatCurrency } from "@/_lib/format"
 
 export type CartItem = {
@@ -15,6 +17,34 @@ interface CartTableProps {
 }
 
 const stepButtonClass = "size-7 flex items-center justify-center rounded-full bg-[var(--foreground)] hover:bg-[var(--middleground)] disabled:text-[var(--sub-text)] transition-fast enabled:cursor-pointer"
+
+// Quantidade de item por peso ou volume: digitada, e aplicada ao sair do campo ou com Enter
+function FractionInput({ item, onChange }: { item: CartItem, onChange: (quantity: number) => void }) {
+    const [text, setText] = useState(String(item.quantity))
+    useEffect(() => setText(String(item.quantity)), [item.quantity])
+
+    function commit() {
+        const quantity = Number(text)
+        if (isValidQuantity(quantity, item.product.unit)) onChange(quantity)
+        // Valor inválido ou recusado (sem estoque): volta ao que está no pedido
+        setText(String(item.quantity))
+    }
+
+    return (
+        <input
+            type="number"
+            min={0}
+            step="0.001"
+            inputMode="decimal"
+            aria-label={`Quantidade de ${item.product.name}`}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onBlur={commit}
+            onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur() }}
+            className="w-24 px-2 py-1 text-right bg-transparent border-2 border-[var(--foreground)] focus:border-[var(--middleground)] rounded-[15px] outline-none transition-fast"
+        />
+    )
+}
 
 // Itens do pedido em andamento, com ajuste de quantidade e remoção
 export default function CartTable({ items, onChangeQuantity, onRemove }: CartTableProps) {
@@ -35,7 +65,7 @@ export default function CartTable({ items, onChangeQuantity, onRemove }: CartTab
                     {items.length === 0 ? (
                         <tr>
                             <td colSpan={6} className="text-center py-8 text-[var(--sub-text)]">
-                                Nenhum item no pedido. Busque um produto pelo código ou nome para começar.
+                                Nenhum item no pedido. Busque um produto pelo código, código de barras ou nome para começar.
                             </td>
                         </tr>
                     ) : (
@@ -47,7 +77,12 @@ export default function CartTable({ items, onChangeQuantity, onRemove }: CartTab
                                     {item.product.name}
                                 </td>
                                 <td className="p-2 border-t-2 border-[var(--foreground)]">
-                                    <div className="flex flex-row items-center justify-center gap-2">
+                                    {allowsFraction(item.product.unit) ? (
+                                        <div className="flex flex-row items-center justify-center gap-2">
+                                            <FractionInput item={item} onChange={(quantity) => onChangeQuantity(item.product.id, quantity)} />
+                                            <span className="text-[var(--sub-text)]">{item.product.unit.toLowerCase()}</span>
+                                        </div>
+                                    ) : <div className="flex flex-row items-center justify-center gap-2">
                                         <button
                                             type="button"
                                             aria-label={`Diminuir quantidade de ${item.product.name}`}
@@ -57,7 +92,7 @@ export default function CartTable({ items, onChangeQuantity, onRemove }: CartTab
                                         >
                                             -
                                         </button>
-                                        <span className="min-w-6 text-center">{item.quantity}</span>
+                                        <span className="min-w-6 text-center">{formatQuantity(item.quantity)}</span>
                                         <button
                                             type="button"
                                             aria-label={`Aumentar quantidade de ${item.product.name}`}
@@ -66,10 +101,10 @@ export default function CartTable({ items, onChangeQuantity, onRemove }: CartTab
                                         >
                                             +
                                         </button>
-                                    </div>
+                                    </div>}
                                 </td>
                                 <td className="p-2 border-t-2 border-[var(--foreground)] text-right whitespace-nowrap">{formatCurrency(item.product.finalPrice)}</td>
-                                <td className="p-2 border-t-2 border-[var(--foreground)] text-right whitespace-nowrap">{formatCurrency(item.product.finalPrice * item.quantity)}</td>
+                                <td className="p-2 border-t-2 border-[var(--foreground)] text-right whitespace-nowrap">{formatCurrency(lineTotal(item.product.finalPrice, item.quantity))}</td>
                                 <td className="p-2 border-t-2 border-[var(--foreground)] text-right">
                                     <button
                                         type="button"

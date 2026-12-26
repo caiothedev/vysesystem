@@ -4,7 +4,7 @@ import { HttpError, handleError, parseBody, requireAccess } from "@/_lib/api"
 import { recordAudit } from "@/_lib/audit"
 import { duplicateCodeError } from "@/_lib/products"
 import { toProduct } from "@/_lib/serializers"
-import { productSchema } from "@/_lib/schemas"
+import { allowsFraction, productSchema } from "@/_lib/schemas"
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
     try {
@@ -14,6 +14,14 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         const { quantityInStock: _, ...data } = await parseBody(req, productSchema.partial())
 
         const db = getDb()
+        // Trocar de kg para unidade com 1,5 em estoque deixaria um saldo impossível de vender
+        if (data.unit && !allowsFraction(data.unit)) {
+            const current = await db.product.findFirst({ where: { id, companyId }, select: { quantityInStock: true } })
+            if (current && !current.quantityInStock.isInteger()) {
+                throw new HttpError(`Ajuste o estoque para um número inteiro antes de mudar a unidade para ${data.unit}`, 409)
+            }
+        }
+
         try {
             // updateMany filtra pela empresa: um id de outra empresa não é alterado
             const { count } = await db.product.updateMany({ where: { id, companyId }, data })
@@ -45,7 +53,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
                 entity: "Product",
                 entityId: id,
                 summary: `Produto ${product.code} - ${product.name} excluído`,
-                details: { code: product.code, name: product.name, quantityInStock: product.quantityInStock },
+                details: { code: product.code, name: product.name, quantityInStock: Number(product.quantityInStock) },
             })
         })
 

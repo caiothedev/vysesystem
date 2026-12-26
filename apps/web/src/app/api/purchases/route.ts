@@ -2,13 +2,12 @@ import { NextResponse } from "next/server"
 import { z } from "zod"
 import { getDb } from "@/_lib/db"
 import { HttpError, handleError, parseBody, requireAccess } from "@/_lib/api"
-import { nextNumber } from "@/_lib/counters"
-import { toCents } from "@/_lib/format"
+import { insertPurchase } from "@/_lib/create-purchase"
+import { parseDateOnly } from "@/_lib/dates"
 import { contains, paginated, parseListQuery, parseNumericQuery } from "@/_lib/pagination"
 import { purchaseInclude, toPurchase } from "@/_lib/purchases"
 import { createdAtRange, parseDateParam } from "@/_lib/sales-query"
 import { createPurchaseSchema } from "@/_lib/schemas"
-import { moveStock } from "@/_lib/stock"
 import type { Prisma } from "@/generated/prisma/client"
 
 const SORT_FIELDS = ["createdAt", "number", "total", "supplierName", "status"] as const
@@ -57,7 +56,7 @@ export async function GET(req: Request) {
     }
 }
 
-// Entrada de mercadoria: soma ao estoque (movimentação PURCHASE) e, com updateCost, grava o custo pago no produto
+// Entrada de mercadoria (regras em _lib/create-purchase.ts). Com payable, gera também as contas a pagar
 export async function POST(req: Request) {
     try {
         const ctx = await requireAccess("purchases.write")
@@ -72,41 +71,18 @@ export async function POST(req: Request) {
             const products = await tx.product.findMany({ where: { companyId, id: { in: productIds } } })
             const productById = new Map(products.map(product => [product.id, product]))
 
-            const items = data.items.map(item => {
-                const product = productById.get(item.productId)
-                if (!product) throw new HttpError("Produto não encontrado", 404)
-                return {
-                    productId: product.id,
-                    productName: product.name,
-                    quantity: item.quantity,
-                    unitCost: item.unitCost,
-                    total: toCents(item.unitCost * item.quantity),
-                }
+            return insertPurchase(tx, ctx, {
+                supplier,
+                items: data.items.map(item => {
+                    const product = productById.get(item.productId)
+                    if (!product) throw new HttpError("Produto não encontrado", 404)
+                    return { product, quantity: item.quantity, unitCost: item.unitCost }
+                }),
+                invoiceNumber: data.invoiceNumber,
+                notes: data.notes,
+                updateCost: data.updateCost,
+                payable: data.payable && { dueDate: parseDateOnly(data.payable.dueDate), installments: data.payable.installments },
             })
-
-            const purchase = await tx.purchase.create({
-                data: {
-                    companyId,
-                    number: await nextNumber(tx, companyId, "purchaseCounter"),
-                    supplierId: supplier.id,
-                    supplierName: supplier.name,
-                    invoiceNumber: data.invoiceNumber,
-                    notes: data.notes,
-                    total: toCents(items.reduce((sum, item) => sum + item.total, 0)),
-                    userId: ctx.userId,
-                    userName: ctx.userName,
-                    items: { create: items },
-                },
-            })
-
-            for (const item of items) {
-                await moveStock(tx, ctx, { productId: item.productId, delta: item.quantity, type: "PURCHASE", purchaseId: purchase.id })
-                if (data.updateCost) {
-                    await tx.product.update({ where: { id: item.productId }, data: { unitCost: item.unitCost } })
-                }
-            }
-
-            return tx.purchase.findUniqueOrThrow({ where: { id: purchase.id }, include: purchaseInclude })
         })
 
         return NextResponse.json(toPurchase(purchase), { status: 201 })

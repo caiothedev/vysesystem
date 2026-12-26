@@ -26,6 +26,8 @@ export default function Modal({ open, title, onClose, locked = false, className,
 
     return (
         <div
+            // Fechado, o modal continua montado: inerte, seus campos não recebem foco (nem pelo autoFocus) nem Tab
+            inert={!open}
             className={`fixed modal-overlay flex items-center justify-center p-3 transition-fast ${open ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"}`}
             onClick={locked ? undefined : onClose}
             aria-hidden={!open}

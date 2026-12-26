@@ -8,6 +8,7 @@ import { useProducts } from "@/_hooks/use-products"
 import { useDebouncedValue } from "@/_hooks/use-debounced-value"
 import { cn } from "@/_lib/utils"
 import { formatCurrency } from "@/_lib/format"
+import { allowsFraction, formatQuantity, isValidQuantity, lineTotal, matchesProductCode } from "@/_lib/schemas"
 import { fieldClass } from "@/_components/Modals/FormField"
 
 const MAX_RESULTS = 8
@@ -19,7 +20,7 @@ interface ProductEntryProps {
     onAdd: (product: Product, quantity: number) => boolean
 }
 
-// Busca por código ou nome, define a quantidade e lança o item no pedido
+// Busca por código, código de barras ou nome, define a quantidade e lança o item no pedido
 export default function ProductEntry({ searchRef, onAdd }: ProductEntryProps) {
     const quantityRef = useRef<HTMLInputElement>(null)
     const [query, setQuery] = useState("")
@@ -37,7 +38,8 @@ export default function ProductEntry({ searchRef, onAdd }: ProductEntryProps) {
     const matches = isStale ? [] : data?.items ?? []
 
     const parsedQuantity = Number(quantity)
-    const validQuantity = Number.isInteger(parsedQuantity) && parsedQuantity > 0
+    const fractional = allowsFraction(selected?.unit)
+    const validQuantity = isValidQuantity(parsedQuantity, selected?.unit)
 
     function choose(product: Product) {
         setSelected(product)
@@ -50,7 +52,7 @@ export default function ProductEntry({ searchRef, onAdd }: ProductEntryProps) {
     async function searchNow(term: string) {
         try {
             const { items } = await getProducts({ q: term, pageSize: MAX_RESULTS })
-            const product = items.find(p => String(p.code) === term) ?? (items.length === 1 ? items[0] : undefined)
+            const product = items.find(p => matchesProductCode(p, term)) ?? (items.length === 1 ? items[0] : undefined)
             if (product) choose(product)
             else if (items.length > 0) setIsOpen(true)
             else toast.error("Produto não encontrado")
@@ -66,7 +68,7 @@ export default function ProductEntry({ searchRef, onAdd }: ProductEntryProps) {
             return
         }
         if (!validQuantity) {
-            toast.error("Quantidade deve ser um número inteiro maior que zero")
+            toast.error(fractional ? "Informe uma quantidade maior que zero, com até 3 casas" : "Quantidade deve ser um número inteiro maior que zero")
             quantityRef.current?.select()
             return
         }
@@ -99,7 +101,7 @@ export default function ProductEntry({ searchRef, onAdd }: ProductEntryProps) {
         <div className="flex flex-col gap-3 p-4 border-2 border-[var(--foreground)] rounded-[15px]">
             <div className="grid grid-cols-1 sm:grid-cols-[1fr_120px_auto] gap-3 items-end">
                 <label className="relative flex flex-col gap-1">
-                    <span className="text-[14px] text-[var(--sub-text)]">Produto (código ou nome) <kbd className="text-[12px]">F2</kbd></span>
+                    <span className="text-[14px] text-[var(--sub-text)]">Produto (código, barras ou nome) <kbd className="text-[12px]">F2</kbd></span>
                     <input
                         ref={searchRef}
                         value={query}
@@ -149,7 +151,7 @@ export default function ProductEntry({ searchRef, onAdd }: ProductEntryProps) {
                                     <span className="flex flex-col items-end shrink-0 text-[14px]">
                                         {formatCurrency(product.finalPrice)}
                                         <span className={product.quantityInStock === 0 ? "text-red-400" : "text-[var(--sub-text)]"}>
-                                            {product.quantityInStock} em estoque
+                                            {formatQuantity(product.quantityInStock, product.unit)} em estoque
                                         </span>
                                     </span>
                                 </li>
@@ -158,13 +160,13 @@ export default function ProductEntry({ searchRef, onAdd }: ProductEntryProps) {
                     )}
                 </label>
                 <label className="flex flex-col gap-1">
-                    <span className="text-[14px] text-[var(--sub-text)]">Quantidade</span>
+                    <span className="text-[14px] text-[var(--sub-text)]">Quantidade{fractional ? ` (${selected!.unit.toLowerCase()})` : ""}</span>
                     <input
                         ref={quantityRef}
                         type="number"
-                        min={1}
-                        step={1}
-                        inputMode="numeric"
+                        min={0}
+                        step={fractional ? "0.001" : 1}
+                        inputMode="decimal"
                         value={quantity}
                         onChange={(e) => setQuantity(e.target.value)}
                         onKeyDown={(e) => {
@@ -191,12 +193,12 @@ export default function ProductEntry({ searchRef, onAdd }: ProductEntryProps) {
                 </div>
                 <div className="flex flex-col">
                     <span className="text-[var(--sub-text)]">Total do item</span>
-                    <span className="text-[18px]">{selected && validQuantity ? formatCurrency(selected.finalPrice * parsedQuantity) : "-"}</span>
+                    <span className="text-[18px]">{selected && validQuantity ? formatCurrency(lineTotal(selected.finalPrice, parsedQuantity)) : "-"}</span>
                 </div>
                 <div className="flex flex-col">
                     <span className="text-[var(--sub-text)]">Em estoque</span>
                     <span className={cn("text-[18px]", selected?.quantityInStock === 0 && "text-red-400")}>
-                        {selected ? `${selected.quantityInStock} un` : "-"}
+                        {selected ? formatQuantity(selected.quantityInStock, selected.unit) : "-"}
                     </span>
                 </div>
             </div>

@@ -5,6 +5,7 @@ import { ColumnDef, PaginationState, SortingState, getCoreRowModel, useReactTabl
 import { Purchase, PurchaseStatus } from "@vysesystem/types"
 import { purchaseStatuses } from "@/_lib/constants"
 import { formatCurrency, formatDateTime } from "@/_lib/format"
+import { formatQuantity, toQuantity } from "@/_lib/schemas"
 import { useCancelPurchase, useCreatePurchase, usePurchases } from "@/_hooks/use-purchases"
 import { useDebouncedValue } from "@/_hooks/use-debounced-value"
 import { useCan } from "@/_hooks/use-permission"
@@ -33,8 +34,8 @@ const columns: ColumnDef<Purchase>[] = [
         header: "Itens",
         enableSorting: false,
         cell: ({ row }) => {
-            const units = row.original.items.reduce((sum, item) => sum + item.quantity, 0)
-            return `${row.original.items.length} (${units} un)`
+            const units = toQuantity(row.original.items.reduce((sum, item) => sum + item.quantity, 0))
+            return `${row.original.items.length} (${formatQuantity(units)} un)`
         },
     },
     { accessorKey: "total", header: "Total", cell: ({ getValue }) => formatCurrency(getValue() as number) },

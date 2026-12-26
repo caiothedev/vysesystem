@@ -3,7 +3,7 @@ import { getDb } from "@/_lib/db"
 import { handleError, parseBody, requireAccess } from "@/_lib/api"
 import { recordAudit } from "@/_lib/audit"
 import { toProduct } from "@/_lib/serializers"
-import { stockAdjustmentSchema } from "@/_lib/schemas"
+import { stockAdjustmentSchema, toQuantity } from "@/_lib/schemas"
 import { moveStock } from "@/_lib/stock"
 
 // Ajuste manual de estoque: { quantity: 5, reason: "Inventário" } soma 5; quantity negativa retira
@@ -21,7 +21,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
                 entity: "Product",
                 entityId: id,
                 summary: `Estoque de ${product.name} ajustado em ${quantity > 0 ? "+" : ""}${quantity} (${reason})`,
-                details: { from: balance - quantity, to: balance, delta: quantity, reason },
+                details: { from: toQuantity(balance - quantity), to: balance, delta: quantity, reason },
             })
             return product
         })

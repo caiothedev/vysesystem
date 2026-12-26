@@ -1,6 +1,6 @@
 import type { PaymentMethod } from "@vysesystem/types"
 import { resolvePayments, type ResolvedPayments, type TenderedPayment } from "@vysesystem/schemas"
-import { formatCurrency, paymentMethods } from "@/format"
+import { formatCurrency, parseNumber, paymentMethods } from "@/format"
 
 export type PaymentLine = { id: string, method: PaymentMethod, amountText: string }
 
@@ -8,16 +8,11 @@ export function newPaymentLine(method: PaymentMethod = "MONEY"): PaymentLine {
     return { id: crypto.randomUUID(), method, amountText: "" }
 }
 
-function parseAmount(text: string): number | undefined {
-    const value = Number(text.trim().replace(",", "."))
-    return text.trim() === "" || Number.isNaN(value) ? undefined : value
-}
-
 // Com uma forma só e sem valor, o cliente paga o total exato nela
 export function toTendered(lines: PaymentLine[], total: number): TenderedPayment[] {
-    if (lines.length === 1 && parseAmount(lines[0].amountText) === undefined) return [{ method: lines[0].method, amount: total }]
+    if (lines.length === 1 && parseNumber(lines[0].amountText) === undefined) return [{ method: lines[0].method, amount: total }]
     return lines
-        .map(line => ({ method: line.method, amount: parseAmount(line.amountText) ?? 0 }))
+        .map(line => ({ method: line.method, amount: parseNumber(line.amountText) ?? 0 }))
         .filter(line => line.amount > 0)
 }
 

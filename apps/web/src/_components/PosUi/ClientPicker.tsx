@@ -12,10 +12,11 @@ const MAX_RESULTS = 8
 interface ClientPickerProps {
     value: Client | null
     onChange: (client: Client | null) => void
+    placeholder?: string
 }
 
 // Busca o cliente no servidor pelo nome, e-mail, telefone ou documento; vazio = consumidor final
-export default function ClientPicker({ value, onChange }: ClientPickerProps) {
+export default function ClientPicker({ value, onChange, placeholder = "Consumidor final (digite para buscar)" }: ClientPickerProps) {
     const [query, setQuery] = useState("")
     const [isOpen, setIsOpen] = useState(false)
     const [highlighted, setHighlighted] = useState(0)
@@ -56,7 +57,7 @@ export default function ClientPicker({ value, onChange }: ClientPickerProps) {
                 role="combobox"
                 aria-expanded={isOpen && matches.length > 0}
                 aria-controls="pos-client-list"
-                placeholder="Consumidor final (digite para buscar)"
+                placeholder={placeholder}
                 onChange={(e) => {
                     setQuery(e.target.value)
                     setIsOpen(true)

@@ -1,4 +1,5 @@
 import { toCents, type PaymentMethodValue } from "./money"
+import { isValidQuantity, lineTotal, toQuantity } from "./quantity"
 
 // Regras de pagamento e devolução, puras para servidor, web e desktop mostrarem os mesmos números
 
@@ -39,7 +40,7 @@ export function resolvePayments(total: number, tendered: TenderedPayment[]): Res
     return { ok: true, payments, change, tendered: sum, primaryMethod }
 }
 
-export type ReturnableItem = { id: string, quantity: number, returnedQuantity: number, unitPrice: number }
+export type ReturnableItem = { id: string, quantity: number, returnedQuantity: number, unitPrice: number, unit?: string }
 export type ReturnRequestItem = { saleItemId: string, quantity: number }
 
 export type RefundPlan =
@@ -56,22 +57,22 @@ export function planRefund(
     const itemById = new Map(items.map(item => [item.id, item]))
     const quantities = new Map<string, number>()
     for (const entry of request) {
-        quantities.set(entry.saleItemId, (quantities.get(entry.saleItemId) ?? 0) + entry.quantity)
+        quantities.set(entry.saleItemId, toQuantity((quantities.get(entry.saleItemId) ?? 0) + entry.quantity))
     }
 
     const planned: { saleItemId: string, quantity: number, total: number }[] = []
     for (const [saleItemId, quantity] of quantities) {
         const item = itemById.get(saleItemId)
         if (!item) return { ok: false, error: "Item não pertence a esta venda" }
-        if (!Number.isInteger(quantity) || quantity <= 0) return { ok: false, error: "Quantidade inválida" }
-        if (quantity > item.quantity - item.returnedQuantity) {
+        if (!isValidQuantity(quantity, item.unit)) return { ok: false, error: "Quantidade inválida" }
+        if (quantity > toQuantity(item.quantity - item.returnedQuantity)) {
             return { ok: false, error: "Quantidade maior que a disponível para devolução" }
         }
-        planned.push({ saleItemId, quantity, total: toCents(item.unitPrice * quantity) })
+        planned.push({ saleItemId, quantity, total: lineTotal(item.unitPrice, quantity) })
     }
 
     const remaining = toCents(sale.total - sale.refundedTotal)
-    const returnsEverything = items.every(item => item.returnedQuantity + (quantities.get(item.id) ?? 0) === item.quantity)
+    const returnsEverything = items.every(item => toQuantity(item.returnedQuantity + (quantities.get(item.id) ?? 0)) === item.quantity)
 
     const gross = planned.reduce((acc, item) => acc + item.total, 0)
     const ratio = sale.subtotal > 0 ? sale.total / sale.subtotal : 0

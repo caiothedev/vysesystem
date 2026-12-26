@@ -2,7 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { SaleStatus } from "@vysesystem/types"
 import type { CreateSaleReturnInput } from "@vysesystem/schemas"
 import toast from "react-hot-toast"
-import { createSale, createSaleReturn, getSale, getSales, getSalesStats, type SaleListParams, updateSaleStatus } from "@vysesystem/api-client"
+import { createSale, createSaleReturn, isUnreachable, getSale, getSales, getSalesStats, type SaleListParams, updateSaleStatus } from "@vysesystem/api-client"
 
 // Prefixo de todas as consultas de vendas (lista, detalhe, relatório e estatísticas)
 export const salesQueryKey = ["sales"] as const
@@ -38,6 +38,7 @@ function useInvalidateSales() {
         queryClient.invalidateQueries({ queryKey: ["products"] }),
         queryClient.invalidateQueries({ queryKey: ["stock-movements"] }),
         queryClient.invalidateQueries({ queryKey: ["cash-registers"] }),
+        queryClient.invalidateQueries({ queryKey: ["finance"] }),
     ])
 }
 
@@ -47,7 +48,9 @@ export function useCreateSale() {
     return useMutation({
         mutationFn: createSale,
         onSuccess: () => invalidate(),
-        onError: (error) => toast.error(error.message),
+        onError: (error) => toast.error(isUnreachable(error)
+            ? "Sem resposta do servidor. Tente de novo: a venda não será registrada duas vezes."
+            : error.message),
     })
 }
 

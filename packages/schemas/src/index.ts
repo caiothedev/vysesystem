@@ -1,12 +1,31 @@
 import { z } from "zod"
-import { toCents } from "./money"
-import { PAYMENT_METHODS } from "./money"
+import { isValidGtin } from "./barcode"
+import { MAX_DISCOUNT_PERCENT } from "./discount"
+import { PAYMENT_METHODS, toCents } from "./money"
+import { toQuantity } from "./quantity"
 
 // Schemas de validação do corpo das rotas de API, compartilhados entre o web (servidor e formulários) e o desktop
 
 export const PASSWORD_MIN_LENGTH = 8
 
 export { toCents }
+
+const MAX_QUANTITY = 999_999
+const hasQuantityPrecision = (value: number) => toQuantity(value) === value
+
+// Quantidade com até 3 casas. Se a unidade do produto aceita fração, quem confere é a API (isValidQuantity)
+const quantity = z.number("Quantidade inválida")
+    .positive("Quantidade deve ser maior que zero")
+    .max(MAX_QUANTITY, "Quantidade muito alta")
+    .refine(hasQuantityPrecision, "Quantidade aceita até 3 casas decimais")
+
+const stockQuantity = (name: string) => z.number(`${name} inválido`)
+    .min(0, `${name} não pode ser negativo`)
+    .max(MAX_QUANTITY, `${name} muito alto`)
+    .refine(hasQuantityPrecision, `${name} aceita até 3 casas decimais`)
+
+// Data sem horário: "2026-12-31"
+const dateOnly = (message: string) => z.iso.date(message)
 
 // Nome de usuário normalizado: "Caio" e "caio" são a mesma conta
 const username = (message: string) => z.string().trim().toLowerCase().min(1, message)
@@ -48,6 +67,8 @@ export const clientSchema = z.object({
     address: z.string().trim().optional(),
     neighborhood: z.string().trim().optional(),
     tag: z.string().trim().optional(),
+    // Limite de fiado; null tira o limite
+    creditLimit: z.number("Limite de fiado inválido").min(0, "Limite de fiado não pode ser negativo").transform(toCents).nullable().optional(),
 })
 
 // Mesmo padrão do clientSchema: o PATCH usa .partial() e só altera o que foi enviado
@@ -66,6 +87,11 @@ export const companySchema = z.object({
         .refine(v => v.length <= 14, "Inscrição estadual inválida").optional(),
     uf: z.string().trim().toUpperCase().refine(v => v === "" || UFS.includes(v), "UF inválida").optional(),
     taxRegime: z.enum(TAX_REGIMES, "Regime tributário inválido").optional(),
+    maxDiscountPercent: z.number("Limite de desconto inválido")
+        .min(0, "O limite de desconto não pode ser negativo")
+        .max(MAX_DISCOUNT_PERCENT, `O limite de desconto pode ser de no máximo ${MAX_DISCOUNT_PERCENT}%`)
+        .transform(toCents)
+        .optional(),
 })
 
 export const createCompanySchema = companySchema.pick({ name: true, cnpj: true })
@@ -78,10 +104,13 @@ export const switchCompanySchema = z.object({
 export const productSchema = z.object({
     // Opcional na criação: sem código, a API usa o próximo número livre da empresa
     code: z.number("Código inválido").int("Código deve ser um número inteiro").positive("Código deve ser maior que zero").optional(),
+    // Vazio tira o código de barras
+    barcode: z.string().transform(v => v.replace(/\s/g, "")).refine(v => v === "" || isValidGtin(v), "Código de barras inválido (use o EAN/GTIN de 8, 12, 13 ou 14 dígitos)").transform(v => v || null).nullable().optional(),
     name: z.string().trim().min(1, "Nome é obrigatório"),
     finalPrice: z.number("Preço de venda inválido").min(0, "Preço de venda não pode ser negativo").transform(toCents),
     unitCost: z.number("Custo unitário inválido").min(0, "Custo unitário não pode ser negativo").transform(toCents),
-    quantityInStock: z.number("Estoque inválido").int("Estoque deve ser um número inteiro").min(0, "Estoque não pode ser negativo").optional(),
+    quantityInStock: stockQuantity("Estoque").optional(),
+    minStock: stockQuantity("Estoque mínimo").optional(),
     weight: z.number("Peso inválido").min(0, "Peso não pode ser negativo").optional(),
     ncm: z.string().transform(v => v.replace(/\D/g, "")).refine(v => v === "" || v.length === 8, "NCM deve ter 8 dígitos").optional(),
     cfop: z.string().regex(/^[1-7]\d{3}$/, "CFOP deve ter 4 dígitos").optional(),
@@ -126,7 +155,9 @@ export const salePaymentSchema = z.object({
 export const createSaleSchema = z.object({
     items: z.array(z.object({
         productId: z.string().min(1),
-        quantity: z.number().int().positive("Quantidade deve ser maior que zero"),
+        quantity,
+        // Preço cobrado na hora da venda; só vale em venda offline (a API confere e registra a diferença)
+        unitPrice: z.number("Preço inválido").min(0, "Preço inválido").transform(toCents).optional(),
     })).min(1, "A venda precisa de pelo menos um item"),
     discount: z.number().min(0, "Desconto não pode ser negativo").default(0),
     paymentMethod: paymentMethodSchema.optional(),
@@ -134,13 +165,26 @@ export const createSaleSchema = z.object({
     status: z.enum(["PENDING", "COMPLETED"]).default("COMPLETED"),
     cashierId: z.string().optional(),
     customerId: z.string().optional(),
+    // Vencimento do fiado; sem ele, 30 dias
+    creditDueDate: dateOnly("Vencimento inválido").optional(),
+    // Gerada pelo caixa uma vez por venda e repetida nas novas tentativas: a mesma chave nunca cria duas vendas
+    idempotencyKey: z.uuid("Chave de idempotência inválida").optional(),
+    // Venda feita sem conexão: quando aconteceu e em qual empresa o caixa estava
+    offline: z.object({
+        createdAt: z.iso.datetime({ offset: true, message: "Data da venda inválida" }),
+        companyId: z.string().min(1),
+    }).optional(),
+}).refine(data => !data.offline || (data.idempotencyKey && data.status === "COMPLETED"), {
+    message: "Venda offline precisa da chave de idempotência e estar concluída", path: ["offline"],
 }).refine(data => data.paymentMethod || data.payments, { message: "Informe a forma de pagamento", path: ["payments"] })
+    // Fora da venda offline, o preço vindo do cliente é descartado
+    .transform(data => data.offline ? data : { ...data, items: data.items.map(({ productId, quantity }): typeof data.items[number] => ({ productId, quantity })) })
 
 // Devolução de itens de uma venda concluída
 export const createSaleReturnSchema = z.object({
     items: z.array(z.object({
         saleItemId: z.string().min(1),
-        quantity: z.number().int("Quantidade deve ser um número inteiro").positive("Quantidade deve ser maior que zero"),
+        quantity,
     })).min(1, "Selecione pelo menos um item para devolver"),
     refundMethod: paymentMethodSchema,
     reason: z.string().trim().min(1, "Informe o motivo").max(200, "Motivo muito longo"),
@@ -187,7 +231,10 @@ export const updateMemberSchema = z.object({
 // Estoque e compras
 
 export const stockAdjustmentSchema = z.object({
-    quantity: z.number("Quantidade inválida").int("Quantidade deve ser um número inteiro").refine(v => v !== 0, "Quantidade não pode ser zero"),
+    quantity: z.number("Quantidade inválida")
+        .refine(v => v !== 0, "Quantidade não pode ser zero")
+        .refine(v => Math.abs(v) <= MAX_QUANTITY, "Quantidade muito alta")
+        .refine(hasQuantityPrecision, "Quantidade aceita até 3 casas decimais"),
     reason,
 })
 
@@ -197,10 +244,15 @@ export const createPurchaseSchema = z.object({
     notes: optionalNote,
     items: z.array(z.object({
         productId: z.string().min(1),
-        quantity: z.number().int("Quantidade deve ser um número inteiro").positive("Quantidade deve ser maior que zero"),
+        quantity,
         unitCost: money("Custo unitário inválido"),
     })).min(1, "A entrada precisa de pelo menos um item"),
     updateCost: z.boolean().default(true),
+    // Compra a prazo: gera as contas a pagar
+    payable: z.object({
+        dueDate: dateOnly("Vencimento inválido"),
+        installments: z.number("Parcelas inválidas").int("Parcelas inválidas").min(1, "Parcelas inválidas").max(36, "Até 36 parcelas").default(1),
+    }).optional(),
 })
 
 export const updatePurchaseStatusSchema = z.object({
@@ -223,6 +275,52 @@ export const cashMovementSchema = z.object({
 export const closeCashRegisterSchema = z.object({
     closingAmount: money("Valor contado inválido"),
     notes: optionalNote,
+})
+
+// Contas a pagar e a receber
+
+export const FINANCIAL_ENTRY_TYPES = ["PAYABLE", "RECEIVABLE"] as const
+
+// O valor é o total; com parcelas, ele é dividido em vencimentos mensais
+export const createFinancialEntrySchema = z.object({
+    type: z.enum(FINANCIAL_ENTRY_TYPES, "Tipo inválido"),
+    description: z.string().trim().min(1, "Descrição é obrigatória").max(200, "Descrição muito longa"),
+    category: z.string().trim().max(60, "Categoria muito longa").optional(),
+    amount: money("Valor inválido").refine(v => v > 0, "Valor deve ser maior que zero"),
+    dueDate: dateOnly("Vencimento inválido"),
+    installments: z.number("Parcelas inválidas").int("Parcelas inválidas").min(1, "Parcelas inválidas").max(36, "Até 36 parcelas").default(1),
+    clientId: z.string().min(1).optional(),
+    supplierId: z.string().min(1).optional(),
+})
+
+export const updateFinancialEntrySchema = z.object({
+    description: createFinancialEntrySchema.shape.description,
+    category: z.string().trim().max(60, "Categoria muito longa"),
+    dueDate: createFinancialEntrySchema.shape.dueDate,
+    status: z.literal("CANCELLED", "Status inválido"),
+}).partial().refine(data => Object.keys(data).length > 0, "Nada para atualizar")
+
+// Fiado não paga conta: a baixa precisa de dinheiro de verdade
+export const financialPaymentSchema = z.object({
+    amount: money("Valor inválido").refine(v => v > 0, "Valor deve ser maior que zero"),
+    method: z.enum(PAYMENT_METHODS, "Forma de pagamento inválida").refine(v => v !== "STORE_CREDIT", "Escolha como o valor foi pago"),
+    // Em dinheiro, registra a entrada ou a saída no caixa aberto do usuário
+    useCashRegister: z.boolean().default(true),
+})
+
+// Importação de produtos
+
+export const MAX_IMPORT_LENGTH = 2_000_000
+
+export const importProductsSchema = z.object({
+    format: z.enum(["csv", "nfe"], "Formato inválido"),
+    content: z.string().min(1, "O arquivo está vazio").max(MAX_IMPORT_LENGTH, "Arquivo grande demais (até 2 MB)"),
+    // Sem commit, só confere o arquivo e devolve o que seria feito
+    commit: z.boolean().default(false),
+    // NF-e: margem sobre o custo para o preço dos produtos novos (a nota só traz o custo)
+    markupPercent: z.number("Margem inválida").min(0, "Margem inválida").max(1000, "Margem inválida").default(50),
+    // NF-e: registra também a entrada de mercadoria, que soma ao estoque
+    registerPurchase: z.boolean().default(true),
 })
 
 // NFC-e: a SEFAZ exige justificativa de 15 a 255 caracteres para o cancelamento
@@ -249,6 +347,13 @@ export type CreatePurchaseInput = z.input<typeof createPurchaseSchema>
 export type OpenCashRegisterInput = z.input<typeof openCashRegisterSchema>
 export type CashMovementInput = z.input<typeof cashMovementSchema>
 export type CloseCashRegisterInput = z.input<typeof closeCashRegisterSchema>
+export type CreateFinancialEntryInput = z.input<typeof createFinancialEntrySchema>
+export type UpdateFinancialEntryInput = z.input<typeof updateFinancialEntrySchema>
+export type FinancialPaymentInput = z.input<typeof financialPaymentSchema>
+export type ImportProductsInput = z.input<typeof importProductsSchema>
 export type CancelInvoiceInput = z.input<typeof cancelInvoiceSchema>
 
 export * from "./payments"
+export * from "./quantity"
+export * from "./barcode"
+export * from "./discount"

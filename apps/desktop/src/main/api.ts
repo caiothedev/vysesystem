@@ -6,12 +6,13 @@ import { SESSION_COOKIE, applySetCookies, getSessionToken } from "./session"
 export const API_URL = new URL(process.env.VYSE_API_URL || import.meta.env.MAIN_VITE_API_URL || "http://localhost:3000")
 
 const ALLOWED_METHODS = new Set(["GET", "POST", "PATCH", "PUT", "DELETE"])
-const API_PATH = /^\/api\/[\w\-/]*(\?[\w\-=&%.]*)?$/
+// Os caracteres que o URLSearchParams deixa passar: "+" é o espaço ("arroz branco" vira q=arroz+branco)
+const API_PATH = /^\/api\/[\w\-/]*(\?[\w\-=&%.+*]*)?$/
 const MAX_BODY_LENGTH = 1024 * 1024
 const TIMEOUT_MS = 15_000
 
 // O renderer só escolhe caminho, método e corpo; host, cookie e cabeçalhos são decididos aqui
-function validate(path: unknown, init: unknown): { path: string, method: string, body?: string } {
+export function validateRequest(path: unknown, init: unknown): { path: string, method: string, body?: string } {
     if (typeof path !== "string" || !API_PATH.test(path)) throw new Error("Caminho de API inválido")
 
     const { method = "GET", body } = (init ?? {}) as ApiRequestInit
@@ -21,10 +22,10 @@ function validate(path: unknown, init: unknown): { path: string, method: string,
     return { path, method: method.toUpperCase(), body }
 }
 
-export async function apiRequest(rawPath: unknown, rawInit: unknown): Promise<ApiResponse> {
+export async function apiRequest(rawPath: unknown, rawInit?: unknown): Promise<ApiResponse> {
     let request
     try {
-        request = validate(rawPath, rawInit)
+        request = validateRequest(rawPath, rawInit)
     } catch (error) {
         return { ok: false, status: 400, data: { message: (error as Error).message } }
     }

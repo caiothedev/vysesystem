@@ -1,6 +1,7 @@
 import { createPortal } from "react-dom"
 import type { Company, Sale } from "@vysesystem/types"
-import { formatCurrency, formatDateTime, paymentMethodLabel } from "@/format"
+import { formatQuantity } from "@vysesystem/schemas"
+import { formatCurrency, formatDateOnly, formatDateTime, paymentMethodLabel } from "@/format"
 
 function Line({ label, value, strong }: { label: string, value: string, strong?: boolean }) {
     return (
@@ -32,12 +33,12 @@ export default function Receipt({ sale, company }: { sale: Sale, company?: Compa
             {invoice?.environment === "HOMOLOGATION" && (
                 <div style={{ textAlign: "center", fontWeight: 600 }}>EMITIDA EM AMBIENTE DE HOMOLOGAÇÃO - SEM VALOR FISCAL</div>
             )}
-            <Line label={`Venda nº ${sale.number ?? "-"}`} value={formatDateTime(sale.createdAt)} />
+            <Line label={sale.number ? `Venda nº ${sale.number}` : "Venda offline"} value={formatDateTime(sale.createdAt)} />
             <Divider />
             {sale.items.map((item, index) => (
                 <div key={item.id ?? index} style={{ marginBottom: 4 }}>
                     <div>{item.productName}</div>
-                    <Line label={`${item.quantity} x ${formatCurrency(item.unitPrice)}`} value={formatCurrency(item.total)} />
+                    <Line label={`${formatQuantity(item.quantity, item.unit)} x ${formatCurrency(item.unitPrice)}`} value={formatCurrency(item.total)} />
                 </div>
             ))}
             <Divider />
@@ -48,6 +49,7 @@ export default function Receipt({ sale, company }: { sale: Sale, company?: Compa
             {sale.payments.map(payment => (
                 <Line key={payment.method} label={paymentMethodLabel(payment.method)} value={formatCurrency(payment.amount + (payment.method === "MONEY" ? sale.change : 0))} />
             ))}
+            {sale.creditDueDate && <Line label="Vencimento do fiado" value={formatDateOnly(sale.creditDueDate)} />}
             {sale.change > 0 && <Line label="Troco" value={formatCurrency(sale.change)} />}
             {invoice && (
                 <>

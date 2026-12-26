@@ -77,10 +77,28 @@ When signing in with no open cash register, the app offers to open one (with the
 
 After each sale, the "Emitir NFC-e" (Issue NFC-e) button issues the sale's invoice; once the invoice is authorized, the printed receipt (F8) includes the number, access key and protocol. Cancelling and checking an invoice that is still processing are done in the web dashboard, under Pedidos (Orders).
 
+### Receipt printing
+
+"Visualizar" (F8) opens the system print dialog. "Térmica" (Thermal) sends the receipt straight to the printer chosen in the list (or to the system default), without a dialog. Both go through the system's printer driver (`src/main/printing.ts`).
+
+### Offline sales
+
+If the server cannot be reached, the cash register keeps selling and sends the sales when the connection comes back (`src/main/offline.ts`):
+
+- While online, the main process keeps a copy of the catalog, the signed-in user and the open cash register. Offline, product search and the cash register bar use that copy.
+- Each sale is written to an encrypted queue on disk (`offline-sales.bin`, in the app's data folder) before the screen confirms it, and survives closing the app or a power cut. On Windows, in the first seconds of the very first run the encryption key is not on disk yet, so the queue is written as plain text and encrypted 15 seconds later. Every sale carries an idempotency key, so sending it twice never duplicates it.
+- The app retries every 30 seconds, in the order the sales were made, keeping the price charged and the time of the sale. The sale enters the cash register that is open when it is sent.
+- A sale the server refuses (e.g. the stock ran out elsewhere in the meantime) stays in the list with the reason, to be sent again or discarded.
+- Sales are only sent under the same user and company that made them.
+- Not available offline: signing in, store credit (fiado), NFC-e, searching clients and opening or closing the cash register.
+
+### Tests
+
+`npm run test --workspace=vysesystem-desktop` covers the main process (`src/main/*.test.ts`): request validation, session, files, printing and the offline queue. Electron is replaced by a stub, so its binary is not needed.
+
 ### Next steps
 
-- Printing the receipt on a thermal printer (ESC/POS) and opening the cash drawer
-- Offline mode: recording sales without internet (SQLite) and syncing later
+- Opening the cash drawer and native ESC/POS commands
 
 by caiothedev<br />
 #desktop

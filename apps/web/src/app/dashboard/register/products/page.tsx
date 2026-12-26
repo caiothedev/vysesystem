@@ -10,9 +10,10 @@ import {
     useReactTable,
 } from "@tanstack/react-table"
 import { Product } from "@vysesystem/types"
-import type { ProductInput } from "@/_lib/schemas"
+import { formatQuantity, type ProductInput } from "@/_lib/schemas"
 import { formatCurrency } from "@/_lib/format"
-import { useAdjustStock, useCreateProduct, useDeleteProducts, useProducts, useUpdateProduct } from "@/_hooks/use-products"
+import { cn } from "@/_lib/utils"
+import { useAdjustStock, useCreateProduct, useDeleteProducts, useLowStockCount, useProducts, useUpdateProduct } from "@/_hooks/use-products"
 import { useDebouncedValue } from "@/_hooks/use-debounced-value"
 import { useCan } from "@/_hooks/use-permission"
 
@@ -24,17 +25,16 @@ import ToolbarButton from "@/_components/RegisterUi/ToolbarButton"
 import DataTable from "@/_components/RegisterUi/DataTable"
 import ModalConfirmDelete from "@/_components/Modals/ModalConfirmDelete"
 import ModalProductForm from "@/_components/ProductsUi/ModalProductForm"
+import ModalImportProducts from "@/_components/ProductsUi/ModalImportProducts"
 import ModalStockAdjust from "@/_components/ProductsUi/ModalStockAdjust"
 import ModalStockHistory from "@/_components/ProductsUi/ModalStockHistory"
 
 const NO_PRODUCTS: Product[] = []
 const PAGE_SIZE = 20
-// Abaixo disso o estoque aparece em amarelo
-const LOW_STOCK = 15
 
-function stockClass(quantity: number) {
-    if (quantity === 0) return "text-red-400"
-    if (quantity < LOW_STOCK) return "text-yellow-500"
+function stockClass({ quantityInStock, minStock }: Product) {
+    if (quantityInStock === 0) return "text-red-400"
+    if (minStock > 0 && quantityInStock <= minStock) return "text-yellow-500"
     return ""
 }
 
@@ -50,7 +50,16 @@ const columns: ColumnDef<Product>[] = [
         enableSorting: false,
     },
     { accessorKey: "code", header: "Código" },
-    { accessorKey: "name", header: "Nome" },
+    {
+        accessorKey: "name",
+        header: "Nome",
+        cell: ({ row }) => (
+            <div className="flex flex-col">
+                <span>{row.original.name}</span>
+                {row.original.barcode && <span className="text-[13px] text-[var(--sub-text)]">{row.original.barcode}</span>}
+            </div>
+        ),
+    },
     {
         accessorKey: "finalPrice",
         header: "Preço",
@@ -75,10 +84,12 @@ const columns: ColumnDef<Product>[] = [
     {
         accessorKey: "quantityInStock",
         header: "Estoque",
-        cell: ({ getValue }) => {
-            const quantity = getValue() as number
-            return <span className={stockClass(quantity)}>{quantity} un</span>
-        },
+        cell: ({ row }) => (
+            <div className="flex flex-col">
+                <span className={stockClass(row.original)}>{formatQuantity(row.original.quantityInStock, row.original.unit)}</span>
+                {row.original.minStock > 0 && <span className="text-[13px] text-[var(--sub-text)]">mín. {formatQuantity(row.original.minStock)}</span>}
+            </div>
+        ),
     },
     {
         accessorKey: "weight",
@@ -95,13 +106,16 @@ export default function Products() {
     const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: PAGE_SIZE })
     const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
     const [search, setSearch] = useState("")
+    const [lowStock, setLowStock] = useState(false)
     const debouncedSearch = useDebouncedValue(search.trim())
+    const lowStockCount = useLowStockCount()
 
-    // Busca (código exato ou nome), ordenação e paginação no servidor
+    // Busca (código, código de barras ou nome), ordenação e paginação no servidor
     const { data: page, isLoading, isFetching, error } = useProducts({
         page: pagination.pageIndex + 1,
         pageSize: pagination.pageSize,
         q: debouncedSearch,
+        lowStock: lowStock || undefined,
         sortBy: sorting[0]?.id,
         order: sorting[0] ? (sorting[0].desc ? "desc" : "asc") : undefined,
     })
@@ -122,6 +136,7 @@ export default function Products() {
     const [editing, setEditing] = useState<Product | null | undefined>(undefined)
     const [adjusting, setAdjusting] = useState<Product | null>(null)
     const [history, setHistory] = useState<Product | null>(null)
+    const [isImportOpen, setIsImportOpen] = useState(false)
     const [isDeleteOpen, setIsDeleteOpen] = useState(false)
     const [deleteCount, setDeleteCount] = useState(0)
 
@@ -182,18 +197,40 @@ export default function Products() {
         <>
             <div className="w-full h-full flex flex-col space-y-[15px] p-[18px]">
                 <div className="flex flex-row flex-wrap items-center justify-between gap-[15px]">
-                    <div className="flex flex-row items-center gap-[15px]">
+                    <div className="flex flex-row flex-wrap items-center gap-[15px]">
                         <SearchInput
-                            placeholder="Código ou nome..."
+                            placeholder="Código, barras ou nome..."
                             value={search}
                             onChange={(event) => {
                                 setSearch(event.target.value)
                                 resetPage()
                             }}
                         />
+                        {(lowStockCount > 0 || lowStock) && (
+                            <button
+                                type="button"
+                                aria-pressed={lowStock}
+                                onClick={() => {
+                                    setLowStock(prev => !prev)
+                                    resetPage()
+                                }}
+                                className={cn(
+                                    "flex flex-row items-center gap-2 whitespace-nowrap px-[15px] py-[5px] border-2 rounded-[15px] transition-normal cursor-pointer",
+                                    lowStock ? "bg-[var(--middleground)] border-[var(--middleground)]" : "border-[var(--foreground)] hover:border-[var(--middleground)]",
+                                )}
+                            >
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-yellow-500" aria-hidden="true">
+                                    <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
+                                    <path d="M12 9v4" />
+                                    <path d="M12 17h.01" />
+                                </svg>
+                                Estoque baixo ({lowStockCount})
+                            </button>
+                        )}
                         <ClearFiltersButton
                             onClear={() => {
                                 setSearch("")
+                                setLowStock(false)
                                 setSorting([])
                                 resetPage()
                             }}
@@ -220,6 +257,9 @@ export default function Products() {
                                 <ToolbarButton disabled={!single} onClick={() => single && setEditing(single)}>
                                     Editar Produto
                                 </ToolbarButton>
+                                <ToolbarButton onClick={() => setIsImportOpen(true)}>
+                                    Importar
+                                </ToolbarButton>
                                 <ToolbarButton onClick={() => setEditing(null)}>
                                     + Adicionar Produto
                                 </ToolbarButton>
@@ -233,7 +273,7 @@ export default function Products() {
                         ? "Carregando produtos"
                         : error
                             ? `Não foi possível carregar os produtos: ${error.message}`
-                            : debouncedSearch ? "Nenhum produto encontrado." : "Não há produtos cadastrados."}
+                            : lowStock ? "Nenhum produto no estoque mínimo." : debouncedSearch ? "Nenhum produto encontrado." : "Não há produtos cadastrados."}
                 />
                 <PaginationBar
                     page={pagination.pageIndex + 1}
@@ -250,6 +290,7 @@ export default function Products() {
                 onClose={() => setEditing(undefined)}
                 onSave={handleSave}
             />
+            <ModalImportProducts open={isImportOpen} onClose={() => setIsImportOpen(false)} />
             <ModalStockAdjust
                 product={adjusting}
                 isSaving={adjustStock.isPending}

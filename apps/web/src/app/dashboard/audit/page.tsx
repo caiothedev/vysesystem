@@ -16,6 +16,12 @@ const actions: { value: AuditAction | "", label: string }[] = [
     { value: "MEMBER_REMOVED", label: "Membro removido" },
     { value: "INVOICE_AUTHORIZED", label: "NFC-e autorizada" },
     { value: "INVOICE_CANCELLED", label: "NFC-e cancelada" },
+    { value: "DISCOUNT_LIMIT_CHANGED", label: "Limite de desconto alterado" },
+    { value: "PRODUCTS_IMPORTED", label: "Produtos importados" },
+    { value: "OFFLINE_SALE_PRICE_CHANGED", label: "Venda offline com preço antigo" },
+    { value: "FINANCIAL_ENTRY_CANCELLED", label: "Conta cancelada" },
+    { value: "FINANCIAL_PAYMENT_RECORDED", label: "Pagamento registrado" },
+    { value: "FINANCIAL_PAYMENT_REVERSED", label: "Pagamento estornado" },
 ]
 
 export default function AuditPage() {

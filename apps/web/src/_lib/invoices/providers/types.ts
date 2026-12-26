@@ -19,6 +19,8 @@ export type NfceDocument = {
     items: {
         number: number
         code: string
+        // GTIN do produto, se houver
+        barcode?: string
         description: string
         ncm: string
         cfop: string

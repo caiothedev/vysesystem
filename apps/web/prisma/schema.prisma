@@ -8,15 +8,15 @@ datasource db {
 }
 
 model User {
-    id                  String    @id @default(uuid())
+    id                  String               @id @default(uuid())
     name                String
-    username            String    @unique
-    email               String    @unique
+    username            String               @unique
+    email               String               @unique
     image               String?
     password            String
-    sessionVersion      Int       @default(0)
+    sessionVersion      Int                  @default(0)
     activeCompanyId     String?
-    activeCompany       Company?  @relation("ActiveCompany", fields: [activeCompanyId], references: [id], onDelete: SetNull)
+    activeCompany       Company?             @relation("ActiveCompany", fields: [activeCompanyId], references: [id], onDelete: SetNull)
     memberships         Membership[]
     resetTokens         PasswordResetToken[]
     auditLogs           AuditLog[]
@@ -27,21 +27,23 @@ model User {
     cashRegistersClosed CashRegister[]       @relation("CashRegisterClosedBy")
     cashMovements       CashMovement[]
     saleReturns         SaleReturn[]
-    createdAt           DateTime  @default(now())
+    financialEntries    FinancialEntry[]
+    financialPayments   FinancialPayment[]
+    createdAt           DateTime             @default(now())
 }
 
 model Session {
-    id          String    @id @default(uuid())
-    userId      String
-    user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-    tokenHash   String    @unique
-    deviceName  String
-    platform    String
-    ipAddress   String?
-    lastUsedAt  DateTime  @default(now())
-    expiresAt   DateTime
-    revokedAt   DateTime?
-    createdAt   DateTime  @default(now())
+    id         String    @id @default(uuid())
+    userId     String
+    user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+    tokenHash  String    @unique
+    deviceName String
+    platform   String
+    ipAddress  String?
+    lastUsedAt DateTime  @default(now())
+    expiresAt  DateTime
+    revokedAt  DateTime?
+    createdAt  DateTime  @default(now())
 
     @@index([userId, revokedAt, expiresAt])
 }
@@ -59,23 +61,25 @@ model PasswordResetToken {
 }
 
 model Company {
-    id                  String        @id @default(uuid())
+    id                  String             @id @default(uuid())
     name                String
-    image               String        @default("/uploads/profile.jpg")
-    cnpj                String        @default("")
-    address             String        @default("")
-    phone               String        @default("")
-    status              CompanyStatus @default(open)
-    stateRegistration   String        @default("")
-    uf                  String        @default("")
-    taxRegime           TaxRegime     @default(SIMPLES_NACIONAL)
-    invoiceCounter      Int           @default(0)
-    saleCounter         Int           @default(0)
-    purchaseCounter     Int           @default(0)
-    cashRegisterCounter Int           @default(0)
-    createdAt           DateTime      @default(now())
+    image               String             @default("/uploads/profile.png")
+    cnpj                String             @default("")
+    address             String             @default("")
+    phone               String             @default("")
+    status              CompanyStatus      @default(open)
+    stateRegistration   String             @default("")
+    uf                  String             @default("")
+    taxRegime           TaxRegime          @default(SIMPLES_NACIONAL)
+    // Maior desconto que uma venda pode ter, em % do subtotal (de 0 a 50)
+    maxDiscountPercent  Decimal            @default(50) @db.Decimal(5, 2)
+    invoiceCounter      Int                @default(0)
+    saleCounter         Int                @default(0)
+    purchaseCounter     Int                @default(0)
+    cashRegisterCounter Int                @default(0)
+    createdAt           DateTime           @default(now())
     members             Membership[]
-    activeFor           User[]        @relation("ActiveCompany")
+    activeFor           User[]             @relation("ActiveCompany")
     clients             Client[]
     products            Product[]
     employees           Employee[]
@@ -88,6 +92,8 @@ model Company {
     cashMovements       CashMovement[]
     saleReturns         SaleReturn[]
     invoices            Invoice[]
+    financialEntries    FinancialEntry[]
+    financialPayments   FinancialPayment[]
 }
 
 enum TaxRegime {
@@ -121,44 +127,53 @@ enum CompanyStatus {
 }
 
 model Client {
-    id           String   @id @default(uuid())
-    companyId    String
-    company      Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
-    name         String
-    phone        String   @default("")
-    cpf          String?
-    cnpj         String?
-    address      String   @default("")
-    neighborhood String   @default("")
-    email        String
-    tag          String   @default("")
-    createdAt    DateTime @default(now())
-    sales        Sale[]
+    id               String           @id @default(uuid())
+    companyId        String
+    company          Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+    name             String
+    phone            String           @default("")
+    cpf              String?
+    cnpj             String?
+    address          String           @default("")
+    neighborhood     String           @default("")
+    email            String
+    tag              String           @default("")
+    // Limite de fiado; null = sem limite
+    creditLimit      Decimal?         @db.Decimal(12, 2)
+    createdAt        DateTime         @default(now())
+    sales            Sale[]
+    financialEntries FinancialEntry[]
 
     @@index([companyId, name])
 }
 
 model Product {
-    id              String     @id @default(uuid())
+    id              String          @id @default(uuid())
     companyId       String
-    company         Company    @relation(fields: [companyId], references: [id], onDelete: Cascade)
+    company         Company         @relation(fields: [companyId], references: [id], onDelete: Cascade)
     code            Int
     name            String
-    finalPrice      Decimal    @db.Decimal(12, 2)
-    unitCost        Decimal    @db.Decimal(12, 2)
-    quantityInStock Int        @default(0)
-    weight          Decimal    @default(0) @db.Decimal(10, 3)
-    ncm             String     @default("")
-    cfop            String     @default("5102")
-    icmsSituation   String     @default("102")
-    icmsOrigin      Int        @default(0)
-    unit            String     @default("UN")
-    createdAt       DateTime   @default(now())
+    finalPrice      Decimal         @db.Decimal(12, 2)
+    unitCost        Decimal         @db.Decimal(12, 2)
+    // Quantidades têm 3 casas para venda por peso, volume ou medida (kg, L, m)
+    quantityInStock Decimal         @default(0) @db.Decimal(12, 3)
+    // Abaixo ou igual a isto o produto entra no alerta de estoque; 0 = sem alerta
+    minStock        Decimal         @default(0) @db.Decimal(12, 3)
+    // GTIN/EAN só com dígitos
+    barcode         String?
+    weight          Decimal         @default(0) @db.Decimal(10, 3)
+    ncm             String          @default("")
+    cfop            String          @default("5102")
+    icmsSituation   String          @default("102")
+    icmsOrigin      Int             @default(0)
+    unit            String          @default("UN")
+    createdAt       DateTime        @default(now())
     saleItems       SaleItem[]
     purchaseItems   PurchaseItem[]
     stockMovements  StockMovement[]
 
     @@unique([companyId, code])
+    @@unique([companyId, barcode])
 }
 
 model Employee {
@@ -185,63 +200,76 @@ enum WorkShift {
 }
 
 model Supplier {
-    id        String  @id @default(uuid())
-    companyId String
-    company   Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
-    name      String
-    cnpj      String?
-    email     String?
-    phone     String?
-    purchases Purchase[]
+    id               String           @id @default(uuid())
+    companyId        String
+    company          Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+    name             String
+    cnpj             String?
+    email            String?
+    phone            String?
+    purchases        Purchase[]
+    financialEntries FinancialEntry[]
 
     @@index([companyId, name])
 }
 
 model Sale {
-    id              String          @id @default(uuid())
-    companyId       String
-    company         Company         @relation(fields: [companyId], references: [id], onDelete: Cascade)
-    number          Int
-    subtotal        Decimal         @db.Decimal(12, 2)
-    discount        Decimal         @default(0) @db.Decimal(12, 2)
-    change          Decimal         @default(0) @db.Decimal(12, 2)
-    refundedTotal   Decimal         @default(0) @db.Decimal(12, 2)
-    total           Decimal         @db.Decimal(12, 2)
-    paymentMethod   PaymentMethod
-    status          SaleStatus      @default(PENDING)
-    cashierId       String?
-    cashier         Employee?       @relation(fields: [cashierId], references: [id], onDelete: SetNull)
-    cashierName     String?
-    customerId      String?
-    customer        Client?         @relation(fields: [customerId], references: [id], onDelete: SetNull)
-    customerName    String?
-    cashRegisterId  String?
-    cashRegister    CashRegister?   @relation(fields: [cashRegisterId], references: [id], onDelete: SetNull)
-    createdAt       DateTime        @default(now())
-    items           SaleItem[]
-    stockMovements  StockMovement[]
-    payments        SalePayment[]
-    returns         SaleReturn[]
-    invoice         Invoice?
+    id               String           @id @default(uuid())
+    companyId        String
+    company          Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+    number           Int
+    subtotal         Decimal          @db.Decimal(12, 2)
+    discount         Decimal          @default(0) @db.Decimal(12, 2)
+    change           Decimal          @default(0) @db.Decimal(12, 2)
+    refundedTotal    Decimal          @default(0) @db.Decimal(12, 2)
+    total            Decimal          @db.Decimal(12, 2)
+    paymentMethod    PaymentMethod
+    status           SaleStatus       @default(PENDING)
+    cashierId        String?
+    cashier          Employee?        @relation(fields: [cashierId], references: [id], onDelete: SetNull)
+    cashierName      String?
+    customerId       String?
+    customer         Client?          @relation(fields: [customerId], references: [id], onDelete: SetNull)
+    customerName     String?
+    cashRegisterId   String?
+    cashRegister     CashRegister?    @relation(fields: [cashRegisterId], references: [id], onDelete: SetNull)
+    // Vencimento do fiado (forma STORE_CREDIT)
+    creditDueDate    DateTime?        @db.Date
+    // Chave gerada pelo caixa: repetir a mesma requisição devolve a venda já registrada em vez de criar outra
+    idempotencyKey   String?
+    idempotencyHash  String?
+    // Venda feita sem conexão no app desktop e enviada depois
+    offline          Boolean          @default(false)
+    createdAt        DateTime         @default(now())
+    items            SaleItem[]
+    stockMovements   StockMovement[]
+    payments         SalePayment[]
+    returns          SaleReturn[]
+    invoice          Invoice?
+    financialEntries FinancialEntry[]
 
     @@unique([companyId, number])
+    @@unique([companyId, idempotencyKey])
     @@index([companyId, createdAt])
     @@index([companyId, status, createdAt])
     @@index([cashRegisterId])
 }
 
 model SaleItem {
-    id          String   @id @default(uuid())
-    saleId      String
-    sale        Sale     @relation(fields: [saleId], references: [id], onDelete: Cascade)
-    productId   String?
-    product     Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
-    productName String
-    quantity    Int
-    unitPrice   Decimal  @db.Decimal(12, 2)
-    total       Decimal  @db.Decimal(12, 2)
-    returnedQuantity Int     @default(0)
-    returnedTotal    Decimal @default(0) @db.Decimal(12, 2)
+    id               String           @id @default(uuid())
+    saleId           String
+    sale             Sale             @relation(fields: [saleId], references: [id], onDelete: Cascade)
+    productId        String?
+    product          Product?         @relation(fields: [productId], references: [id], onDelete: SetNull)
+    productName      String
+    unit             String           @default("UN")
+    quantity         Decimal          @db.Decimal(12, 3)
+    unitPrice        Decimal          @db.Decimal(12, 2)
+    // Custo do produto no momento da venda, para o relatório de lucro
+    unitCost         Decimal?         @db.Decimal(12, 2)
+    total            Decimal          @db.Decimal(12, 2)
+    returnedQuantity Decimal          @default(0) @db.Decimal(12, 3)
+    returnedTotal    Decimal          @default(0) @db.Decimal(12, 2)
     returnItems      SaleReturnItem[]
 
     @@index([saleId])
@@ -288,7 +316,7 @@ model SaleReturnItem {
     saleItemId   String?
     saleItem     SaleItem?  @relation(fields: [saleItemId], references: [id], onDelete: SetNull)
     productName  String
-    quantity     Int
+    quantity     Decimal    @db.Decimal(12, 3)
     unitPrice    Decimal    @db.Decimal(12, 2)
     total        Decimal    @db.Decimal(12, 2)
 
@@ -308,6 +336,8 @@ enum PaymentMethod {
     CREDIT_CARD
     DEBIT_CARD
     DIGITAL_WALLETS
+    // Fiado: vira uma conta a receber do cliente
+    STORE_CREDIT
 }
 
 model AuditLog {
@@ -336,8 +366,8 @@ model StockMovement {
     product      Product?          @relation(fields: [productId], references: [id], onDelete: SetNull)
     productName  String
     type         StockMovementType
-    quantity     Int
-    balanceAfter Int
+    quantity     Decimal           @db.Decimal(12, 3)
+    balanceAfter Decimal           @db.Decimal(12, 3)
     reason       String?
     saleId       String?
     sale         Sale?             @relation(fields: [saleId], references: [id], onDelete: SetNull)
@@ -362,25 +392,29 @@ enum StockMovementType {
 }
 
 model Purchase {
-    id             String          @id @default(uuid())
-    companyId      String
-    company        Company         @relation(fields: [companyId], references: [id], onDelete: Cascade)
-    number         Int
-    supplierId     String?
-    supplier       Supplier?       @relation(fields: [supplierId], references: [id], onDelete: SetNull)
-    supplierName   String
-    invoiceNumber  String?
-    notes          String?
-    total          Decimal         @db.Decimal(12, 2)
-    status         PurchaseStatus  @default(RECEIVED)
-    userId         String?
-    user           User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
-    userName       String?
-    createdAt      DateTime        @default(now())
-    items          PurchaseItem[]
-    stockMovements StockMovement[]
+    id               String           @id @default(uuid())
+    companyId        String
+    company          Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+    number           Int
+    supplierId       String?
+    supplier         Supplier?        @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+    supplierName     String
+    invoiceNumber    String?
+    // Chave da NF-e importada: a mesma nota não entra duas vezes
+    invoiceKey       String?
+    notes            String?
+    total            Decimal          @db.Decimal(12, 2)
+    status           PurchaseStatus   @default(RECEIVED)
+    userId           String?
+    user             User?            @relation(fields: [userId], references: [id], onDelete: SetNull)
+    userName         String?
+    createdAt        DateTime         @default(now())
+    items            PurchaseItem[]
+    stockMovements   StockMovement[]
+    financialEntries FinancialEntry[]
 
     @@unique([companyId, number])
+    @@unique([companyId, invoiceKey])
     @@index([companyId, createdAt])
     @@index([supplierId])
 }
@@ -397,7 +431,7 @@ model PurchaseItem {
     productId   String?
     product     Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
     productName String
-    quantity    Int
+    quantity    Decimal  @db.Decimal(12, 3)
     unitCost    Decimal  @db.Decimal(12, 2)
     total       Decimal  @db.Decimal(12, 2)
 
@@ -439,18 +473,19 @@ enum CashRegisterStatus {
 }
 
 model CashMovement {
-    id             String           @id @default(uuid())
-    companyId      String
-    company        Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
-    cashRegisterId String
-    cashRegister   CashRegister     @relation(fields: [cashRegisterId], references: [id], onDelete: Cascade)
-    type           CashMovementType
-    amount         Decimal          @db.Decimal(12, 2)
-    reason         String
-    userId         String?
-    user           User?            @relation(fields: [userId], references: [id], onDelete: SetNull)
-    userName       String
-    createdAt      DateTime         @default(now())
+    id               String            @id @default(uuid())
+    companyId        String
+    company          Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
+    cashRegisterId   String
+    cashRegister     CashRegister      @relation(fields: [cashRegisterId], references: [id], onDelete: Cascade)
+    type             CashMovementType
+    amount           Decimal           @db.Decimal(12, 2)
+    reason           String
+    userId           String?
+    user             User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
+    userName         String
+    createdAt        DateTime          @default(now())
+    financialPayment FinancialPayment?
 
     @@index([cashRegisterId, createdAt])
 }
@@ -461,29 +496,29 @@ enum CashMovementType {
 }
 
 model Invoice {
-    id                 String          @id @default(uuid())
-    companyId          String
-    company            Company         @relation(fields: [companyId], references: [id], onDelete: Cascade)
-    saleId             String          @unique
-    sale               Sale            @relation(fields: [saleId], references: [id], onDelete: Cascade)
-    provider           String
-    environment        FiscalEnvironment
-    status             InvoiceStatus   @default(PROCESSING)
-    reference          String          @unique
-    attempts           Int             @default(1)
-    number             Int?
-    series             Int?
-    accessKey          String?
-    protocol           String?
-    xmlUrl             String?
-    danfeUrl           String?
-    qrCodeUrl          String?
-    message            String?
-    cancelReason       String?
-    authorizedAt       DateTime?
-    cancelledAt        DateTime?
-    createdAt          DateTime        @default(now())
-    updatedAt          DateTime        @updatedAt
+    id           String            @id @default(uuid())
+    companyId    String
+    company      Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
+    saleId       String            @unique
+    sale         Sale              @relation(fields: [saleId], references: [id], onDelete: Cascade)
+    provider     String
+    environment  FiscalEnvironment
+    status       InvoiceStatus     @default(PROCESSING)
+    reference    String            @unique
+    attempts     Int               @default(1)
+    number       Int?
+    series       Int?
+    accessKey    String?
+    protocol     String?
+    xmlUrl       String?
+    danfeUrl     String?
+    qrCodeUrl    String?
+    message      String?
+    cancelReason String?
+    authorizedAt DateTime?
+    cancelledAt  DateTime?
+    createdAt    DateTime          @default(now())
+    updatedAt    DateTime          @updatedAt
 
     @@index([companyId, status, createdAt])
 }
@@ -498,4 +533,74 @@ enum InvoiceStatus {
 enum FiscalEnvironment {
     HOMOLOGATION
     PRODUCTION
+}
+
+// Conta a pagar ou a receber. O fiado de uma venda é uma conta a receber com saleId;
+// a compra a prazo é uma conta a pagar com purchaseId
+model FinancialEntry {
+    id           String               @id @default(uuid())
+    companyId    String
+    company      Company              @relation(fields: [companyId], references: [id], onDelete: Cascade)
+    type         FinancialEntryType
+    status       FinancialEntryStatus @default(OPEN)
+    description  String
+    category     String               @default("")
+    amount       Decimal              @db.Decimal(12, 2)
+    paidAmount   Decimal              @default(0) @db.Decimal(12, 2)
+    dueDate      DateTime             @db.Date
+    // Parcela 2 de 3: installment = 2, installments = 3
+    installment  Int                  @default(1)
+    installments Int                  @default(1)
+    clientId     String?
+    client       Client?              @relation(fields: [clientId], references: [id], onDelete: SetNull)
+    supplierId   String?
+    supplier     Supplier?            @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+    // Nome do cliente ou fornecedor, mantido mesmo depois de excluir o cadastro
+    partyName    String?
+    saleId       String?
+    sale         Sale?                @relation(fields: [saleId], references: [id], onDelete: SetNull)
+    purchaseId   String?
+    purchase     Purchase?            @relation(fields: [purchaseId], references: [id], onDelete: SetNull)
+    userId       String?
+    user         User?                @relation(fields: [userId], references: [id], onDelete: SetNull)
+    userName     String
+    settledAt    DateTime?
+    createdAt    DateTime             @default(now())
+    payments     FinancialPayment[]
+
+    @@index([companyId, type, status, dueDate])
+    @@index([clientId, status])
+    @@index([saleId])
+    @@index([purchaseId])
+}
+
+enum FinancialEntryType {
+    PAYABLE
+    RECEIVABLE
+}
+
+enum FinancialEntryStatus {
+    OPEN
+    PAID
+    CANCELLED
+}
+
+// Baixa (total ou parcial) de uma conta. Em dinheiro pelo caixa, gera também o suprimento ou a sangria
+model FinancialPayment {
+    id             String         @id @default(uuid())
+    companyId      String
+    company        Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+    entryId        String
+    entry          FinancialEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+    amount         Decimal        @db.Decimal(12, 2)
+    method         PaymentMethod
+    cashMovementId String?        @unique
+    cashMovement   CashMovement?  @relation(fields: [cashMovementId], references: [id], onDelete: SetNull)
+    userId         String?
+    user           User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+    userName       String
+    paidAt         DateTime       @default(now())
+
+    @@index([entryId])
+    @@index([companyId, paidAt])
 }

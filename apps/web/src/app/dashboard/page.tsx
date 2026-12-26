@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from "react"
 import toast from "react-hot-toast"
 import { Client, Employee, Product, Sale, SaleStatus } from "@vysesystem/types"
 import { paymentMethodLabel } from "@/_lib/constants"
-import { formatCurrency } from "@/_lib/format"
+import { formatCurrency, localDate } from "@/_lib/format"
+import { countUnits, discountProblem, formatQuantity, isValidQuantity, lineTotal, maxDiscount, toQuantity } from "@/_lib/schemas"
+import { useActiveCompany } from "@/_contexts/AuthContext"
 import { toNumber } from "@/_hooks/use-entity-form"
 import { useEmployees } from "@/_hooks/use-employees"
 import { useCreateSale } from "@/_hooks/use-sales"
@@ -14,11 +16,13 @@ import CartTable, { type CartItem } from "@/_components/PosUi/CartTable"
 import ModalSaleSuccess from "@/_components/PosUi/ModalSaleSuccess"
 import ClientPicker from "@/_components/PosUi/ClientPicker"
 import PaymentEditor, { initialPaymentState, pendingMethod, resolvePaymentState, toTendered, type PaymentState } from "@/_components/PosUi/PaymentEditor"
+import CreditInfo from "@/_components/PosUi/CreditInfo"
 import CashRegisterBar from "@/_components/CashUi/CashRegisterBar"
 
 const NO_EMPLOYEES: Employee[] = []
 // Operadores de caixa cabem numa lista só; produtos e clientes são buscados no servidor
 const MAX_CASHIERS = 100
+const CREDIT_DAYS = 30
 
 const toCents = (value: number) => Math.round(value * 100) / 100
 
@@ -34,20 +38,21 @@ export default function Dashboard() {
 	const [cashierId, setCashierId] = useState("")
 	const [payment, setPayment] = useState<PaymentState>(initialPaymentState)
 	const [discountText, setDiscountText] = useState("")
+	const [creditDueDate, setCreditDueDate] = useState(() => localDate(CREDIT_DAYS))
+	// Uma chave por pedido: se a resposta se perder e o operador tentar de novo, a API devolve a mesma venda
+	const idempotencyKey = useRef<string | null>(null)
+	const maxDiscountPercent = useActiveCompany()?.maxDiscountPercent ?? 0
 	const [completed, setCompleted] = useState<Sale | null>(null)
 
-	const subtotal = toCents(cart.reduce((sum, item) => sum + item.product.finalPrice * item.quantity, 0))
+	const subtotal = toCents(cart.reduce((sum, item) => sum + lineTotal(item.product.finalPrice, item.quantity), 0))
 	const discount = toCents(toNumber(discountText) ?? 0)
 	const total = toCents(subtotal - discount)
 	const resolved = resolvePaymentState(payment, total)
 	const change = resolved.ok ? resolved.change : 0
-	const itemsCount = cart.reduce((sum, item) => sum + item.quantity, 0)
+	const itemsCount = countUnits(cart.map(item => ({ quantity: item.quantity, unit: item.product.unit })))
 
-	const discountError = Number.isNaN(discount) || discount < 0
-		? "Desconto inválido"
-		: discount > subtotal
-			? "Desconto maior que o subtotal"
-			: null
+	const discountError = discountProblem(subtotal, discount, maxDiscountPercent)
+	const creditAmount = resolved.ok ? resolved.payments.find(line => line.method === "STORE_CREDIT")?.amount ?? 0 : 0
 
 	// Estoque é conferido só para vendas concluídas na API; aqui avisamos antes de lançar
 	// (com o estoque de quando o produto foi buscado; a API confere o valor atual)
@@ -56,23 +61,23 @@ export default function Dashboard() {
 
 		toast.error(product.quantityInStock === 0
 			? `${product.name} está sem estoque`
-			: `Estoque insuficiente: ${product.quantityInStock} un de ${product.name} disponíveis`)
+			: `Estoque insuficiente: ${formatQuantity(product.quantityInStock, product.unit)} de ${product.name} disponíveis`)
 		return false
 	}
 
 	function addItem(product: Product, quantity: number) {
 		const inCart = cart.find(item => item.product.id === product.id)?.quantity ?? 0
-		if (!hasStock(product, inCart + quantity)) return false
+		if (!hasStock(product, toQuantity(inCart + quantity))) return false
 
 		setCart(prev => inCart > 0
-			? prev.map(item => item.product.id === product.id ? { ...item, quantity: item.quantity + quantity } : item)
+			? prev.map(item => item.product.id === product.id ? { ...item, quantity: toQuantity(item.quantity + quantity) } : item)
 			: [...prev, { product, quantity }])
 		return true
 	}
 
 	function changeQuantity(productId: string, quantity: number) {
 		const item = cart.find(i => i.product.id === productId)
-		if (!item || quantity < 1 || !hasStock(item.product, quantity)) return
+		if (!item || !isValidQuantity(quantity, item.product.unit) || !hasStock(item.product, quantity)) return
 		setCart(prev => prev.map(i => i.product.id === productId ? { ...i, quantity } : i))
 	}
 
@@ -85,15 +90,18 @@ export default function Dashboard() {
 		setCustomer(null)
 		setPayment(initialPaymentState)
 		setDiscountText("")
+		setCreditDueDate(localDate(CREDIT_DAYS))
+		idempotencyKey.current = null
 	}
 
 	const canSave = cart.length > 0 && !discountError && !createSale.isPending
 	// Concluir exige o pagamento fechando o total; pendente ainda não foi pago
-	const canSubmit = canSave && resolved.ok
+	const canSubmit = canSave && resolved.ok && (creditAmount === 0 || customer !== null)
 
 	async function submit(status: Exclude<SaleStatus, "CANCELLED">) {
 		if (status === "COMPLETED" ? !canSubmit : !canSave) return
 
+		idempotencyKey.current ??= crypto.randomUUID()
 		try {
 			const sale = await createSale.mutateAsync({
 				items: cart.map(item => ({ productId: item.product.id, quantity: item.quantity })),
@@ -102,6 +110,8 @@ export default function Dashboard() {
 				status,
 				cashierId: cashierId || undefined,
 				customerId: customer?.id,
+				creditDueDate: creditDueDate || undefined,
+				idempotencyKey: idempotencyKey.current,
 			})
 			setCompleted(sale)
 			// O operador continua o mesmo na próxima venda
@@ -167,7 +177,7 @@ export default function Dashboard() {
 							</select>
 						</label>
 						<label className="flex flex-col gap-1">
-							<span className="text-[14px] text-[var(--sub-text)]">Desconto (R$)</span>
+							<span className="text-[14px] text-[var(--sub-text)]">Desconto (R$){subtotal > 0 && ` · até ${formatCurrency(maxDiscount(subtotal, maxDiscountPercent))}`}</span>
 							<input
 								type="number"
 								min={0}
@@ -181,6 +191,9 @@ export default function Dashboard() {
 							{discountError && <span role="alert" className="text-[13px] text-red-400">{discountError}</span>}
 						</label>
 						<PaymentEditor total={discountError ? subtotal : total} value={payment} onChange={setPayment} />
+						{creditAmount > 0 && (
+							<CreditInfo customer={customer} amount={creditAmount} dueDate={creditDueDate} minDate={localDate()} onChangeDueDate={setCreditDueDate} />
+						)}
 						<div className="flex flex-col gap-2 bg-[var(--foreground)] p-4 rounded-[15px]">
 							<div className="flex flex-row justify-between">
 								<span className="text-[var(--sub-text)]">Subtotal ({itemsCount} {itemsCount === 1 ? "item" : "itens"})</span>

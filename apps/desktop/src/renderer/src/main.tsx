@@ -10,7 +10,10 @@ setTransport(window.vyse.api.request)
 
 const queryClient = new QueryClient({
     defaultOptions: {
-        queries: { staleTime: 30_000, refetchOnWindowFocus: false },
+        // "always": sem isso o React Query pausa tudo quando o sistema diz estar sem rede, e quem decide
+        // o que fazer sem conexão é o processo principal (veja src/main/offline.ts)
+        queries: { staleTime: 30_000, refetchOnWindowFocus: false, networkMode: "always" },
+        mutations: { networkMode: "always" },
     },
 })
 

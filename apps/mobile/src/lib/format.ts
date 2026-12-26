@@ -46,6 +46,7 @@ export const paymentMethodLabels: Record<PaymentMethod, string> = {
     CREDIT_CARD: "Cartão de Crédito",
     DEBIT_CARD: "Cartão de Débito",
     DIGITAL_WALLETS: "Carteira Digital",
+    STORE_CREDIT: "Fiado",
 }
 
 export const saleStatusLabels: Record<SaleStatus, string> = {

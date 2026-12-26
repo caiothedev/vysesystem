@@ -1,12 +1,18 @@
-import { app, BrowserWindow, ipcMain, shell } from "electron"
+import { app, BrowserWindow, shell } from "electron"
 import { join } from "node:path"
-import { API_REQUEST_CHANNEL, PRINT_CHANNEL, THERMAL_PRINTERS_CHANNEL, THERMAL_PRINT_CHANNEL, type PrintResult, type ThermalPrinter } from "../shared/bridge"
+import { OFFLINE_CHANGED_CHANNEL } from "../shared/bridge"
 import { apiRequest } from "./api"
-import { loadSession } from "./session"
+import { registerApi } from "./ipc"
+import { createOffline } from "./offline"
+import { registerPrinting } from "./printing"
+import { clearSession, getSessionToken, loadSession } from "./session"
+import { fileStore } from "./store"
 import { setupAutoUpdates } from "./updater"
 
 // Modo quiosque para o caixa: abre em tela cheia sem bordas (ex.: `Vysesystem --kiosk`)
 const KIOSK = process.argv.includes("--kiosk")
+
+const OFFLINE_CHECK_INTERVAL_MS = 30_000
 
 let mainWindow: BrowserWindow | null = null
 
@@ -70,54 +76,18 @@ if (!app.requestSingleInstanceLock()) {
     app.whenReady().then(() => {
         loadSession()
 
-        // Só a página do próprio app pode usar a ponte com a API
-        ipcMain.handle(API_REQUEST_CHANNEL, (event, path: unknown, init: unknown) => {
-            if (!event.senderFrame || !isAppUrl(event.senderFrame.url)) {
-                return { ok: false, status: 403, data: { message: "Origem não autorizada" } }
-            }
-            return apiRequest(path, init)
+        const offline = createOffline({
+            send: apiRequest,
+            store: fileStore,
+            hasSession: () => getSessionToken() !== null,
+            endSession: clearSession,
+            onChange: state => mainWindow?.webContents.send(OFFLINE_CHANGED_CHANNEL, state),
         })
-
-        ipcMain.handle(PRINT_CHANNEL, (event) => {
-            if (!event.senderFrame || !isAppUrl(event.senderFrame.url)) {
-                return { ok: false, reason: "Origem não autorizada" } satisfies PrintResult
-            }
-            return new Promise<PrintResult>(resolve => {
-                event.sender.print({ silent: false, printBackground: false }, (success, failureReason) => {
-                    resolve(success ? { ok: true } : { ok: false, reason: failureReason })
-                })
-
-                ipcMain.handle(THERMAL_PRINTERS_CHANNEL, async (event) => {
-                    if (!event.senderFrame || !isAppUrl(event.senderFrame.url)) {
-                        return { ok: false, reason: "Origem não autorizada" }
-                    }
-                    try {
-                        const printers = await event.sender.getPrintersAsync()
-                        return {
-                            ok: true,
-                            printers: printers.map((printer, index) => ({ name: printer.name, isDefault: index === 0 })),
-                        } satisfies { ok: true, printers: ThermalPrinter[] }
-                    } catch (error) {
-                        return { ok: false, reason: (error as Error).message }
-                    }
-                })
-
-                ipcMain.handle(THERMAL_PRINT_CHANNEL, (event, printerName: unknown) => {
-                    if (!event.senderFrame || !isAppUrl(event.senderFrame.url)) {
-                        return { ok: false, reason: "Origem não autorizada" } satisfies PrintResult
-                    }
-                    return new Promise<PrintResult>(resolve => {
-                        event.sender.print({
-                            silent: true,
-                            printBackground: false,
-                            ...(typeof printerName === "string" && printerName ? { deviceName: printerName } : {}),
-                        }, (success, failureReason) => {
-                            resolve(success ? { ok: true } : { ok: false, reason: failureReason })
-                        })
-                    })
-                })
-            })
-        })
+        registerApi(offline, isAppUrl)
+        registerPrinting(isAppUrl)
+        // Vendas que ficaram de uma abertura anterior, inclusive as recusadas
+        void offline.retry()
+        setInterval(() => void offline.tick(), OFFLINE_CHECK_INTERVAL_MS)
 
         createWindow()
         setupAutoUpdates()

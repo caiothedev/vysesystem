@@ -2,6 +2,7 @@
 
 import { Purchase } from "@vysesystem/types"
 import { purchaseStatuses } from "@/_lib/constants"
+import { formatQuantity } from "@/_lib/schemas"
 import { formatCurrency, formatDateTime } from "@/_lib/format"
 import Modal, { modalSecondaryButton } from "@/_components/Modals/Modal"
 
@@ -36,6 +37,7 @@ export default function ModalPurchaseDetails({ purchase, canCancel, onClose, onC
                         <Info label="Nota fiscal">{purchase.invoiceNumber || "-"}</Info>
                         <Info label="Registrada por">{purchase.userName || "-"}</Info>
                     </div>
+                    {purchase.invoiceKey && <Info label="Chave da NF-e"><span className="break-all">{purchase.invoiceKey}</span></Info>}
                     {purchase.notes && <Info label="Observações"><span className="whitespace-pre-wrap">{purchase.notes}</span></Info>}
                     <div className="overflow-x-auto">
                         <table className="w-full">
@@ -51,7 +53,7 @@ export default function ModalPurchaseDetails({ purchase, canCancel, onClose, onC
                                 {purchase.items.map((item, index) => (
                                     <tr key={item.productId ?? index} className="border-t-2 border-[var(--foreground)]">
                                         <td className="p-2">{item.productName}</td>
-                                        <td className="p-2 text-right">{item.quantity}</td>
+                                        <td className="p-2 text-right">{formatQuantity(item.quantity)}</td>
                                         <td className="p-2 text-right whitespace-nowrap">{formatCurrency(item.unitCost)}</td>
                                         <td className="p-2 text-right whitespace-nowrap">{formatCurrency(item.total)}</td>
                                     </tr>

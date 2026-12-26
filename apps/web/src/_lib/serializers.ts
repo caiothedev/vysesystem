@@ -17,6 +17,7 @@ export function toCompany(company: Prisma.CompanyModel): Company {
         stateRegistration: company.stateRegistration,
         uf: company.uf,
         taxRegime: company.taxRegime,
+        maxDiscountPercent: Number(company.maxDiscountPercent),
         createdAt: company.createdAt.toISOString(),
     }
 }
@@ -32,6 +33,7 @@ export function toClient(client: Prisma.ClientModel): Client {
         neighborhood: client.neighborhood,
         email: client.email,
         tag: client.tag,
+        creditLimit: client.creditLimit === null ? undefined : Number(client.creditLimit),
     }
 }
 
@@ -39,10 +41,12 @@ export function toProduct(product: Prisma.ProductModel): Product {
     return {
         id: product.id,
         code: product.code,
+        barcode: product.barcode ?? undefined,
         name: product.name,
         finalPrice: Number(product.finalPrice),
         unitCost: Number(product.unitCost),
-        quantityInStock: product.quantityInStock,
+        quantityInStock: Number(product.quantityInStock),
+        minStock: Number(product.minStock),
         weight: Number(product.weight),
         ncm: product.ncm,
         cfop: product.cfop,
@@ -134,7 +138,7 @@ export function toSale(sale: SaleWithRelations): Sale {
             items: saleReturn.items.map(item => ({
                 saleItemId: item.saleItemId ?? undefined,
                 productName: item.productName,
-                quantity: item.quantity,
+                quantity: Number(item.quantity),
                 unitPrice: Number(item.unitPrice),
                 total: Number(item.total),
             })),
@@ -145,15 +149,18 @@ export function toSale(sale: SaleWithRelations): Sale {
         customerId: sale.customerId ?? undefined,
         customerName: sale.customerName ?? sale.customer?.name ?? undefined,
         cashRegisterId: sale.cashRegisterId ?? undefined,
+        creditDueDate: sale.creditDueDate?.toISOString().slice(0, 10),
+        offline: sale.offline || undefined,
         createdAt: sale.createdAt,
         items: sale.items.map(item => ({
             id: item.id,
             productId: item.productId ?? "",
             productName: item.productName,
-            quantity: item.quantity,
+            unit: item.unit,
+            quantity: Number(item.quantity),
             unitPrice: Number(item.unitPrice),
             total: Number(item.total),
-            returnedQuantity: item.returnedQuantity,
+            returnedQuantity: Number(item.returnedQuantity),
         })),
         invoice: sale.invoice ? toInvoice(sale.invoice) : undefined,
     }

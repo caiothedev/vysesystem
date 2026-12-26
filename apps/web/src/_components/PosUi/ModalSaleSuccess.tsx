@@ -3,7 +3,8 @@
 import Link from "next/link"
 import { Sale } from "@vysesystem/types"
 import { paymentMethodLabel } from "@/_lib/constants"
-import { formatCurrency } from "@/_lib/format"
+import { formatCurrency, formatDateOnly } from "@/_lib/format"
+import { countUnits } from "@/_lib/schemas"
 import InvoicePanel from "@/_components/OrdersUi/InvoicePanel"
 
 interface ModalSaleSuccessProps {
@@ -33,7 +34,7 @@ export default function ModalSaleSuccess({ sale, onClose }: ModalSaleSuccessProp
                         <div className="flex flex-col gap-2 bg-[var(--foreground)] p-4 rounded-[15px]">
                             <div className="flex flex-row justify-between">
                                 <span className="text-[var(--sub-text)]">Itens</span>
-                                <span>{sale.items.reduce((sum, item) => sum + item.quantity, 0)}</span>
+                                <span>{countUnits(sale.items)}</span>
                             </div>
                             {isPending || sale.payments.length <= 1 ? (
                                 <div className="flex flex-row justify-between">
@@ -46,6 +47,12 @@ export default function ModalSaleSuccess({ sale, onClose }: ModalSaleSuccessProp
                                     <span>{formatCurrency(payment.amount)}</span>
                                 </div>
                             ))}
+                            {sale.creditDueDate && (
+                                <div className="flex flex-row justify-between">
+                                    <span className="text-[var(--sub-text)]">Vencimento do fiado</span>
+                                    <span>{formatDateOnly(sale.creditDueDate)}</span>
+                                </div>
+                            )}
                             <div className="flex flex-row justify-between text-xl font-semibold">
                                 <span>Total</span>
                                 <span className="text-[var(--text-head)]">{formatCurrency(sale.total)}</span>

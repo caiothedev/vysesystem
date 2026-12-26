@@ -7,30 +7,13 @@ import { cn } from "@/_lib/utils"
 import { formatCurrency } from "@/_lib/format"
 import { paymentMethodLabel } from "@/_lib/constants"
 import { useCan } from "@/_hooks/use-permission"
-import { browserTimeZone, currentMonth, shiftMonth, useFiscalReport } from "@/_hooks/use-fiscal"
+import { browserTimeZone, currentMonth, useFiscalReport } from "@/_hooks/use-fiscal"
+import MonthPicker, { monthLabel } from "@/_components/SalesUi/MonthPicker"
 import StatCard from "@/_components/SalesUi/StatCard"
-
-const monthFormatter = new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" })
-const shortMonthFormatter = new Intl.DateTimeFormat("pt-BR", { month: "short", year: "numeric", timeZone: "UTC" })
-
-// "2026-12" -> "Dezembro de 2026" (o dia 15 em UTC evita qualquer virada de mês por fuso)
-function monthLabel(month: string, short = false) {
-    const label = (short ? shortMonthFormatter : monthFormatter).format(new Date(`${month}-15T00:00:00Z`))
-    return label.charAt(0).toUpperCase() + label.slice(1)
-}
 
 const plural = (count: number, singular: string, pluralForm = `${singular}s`) => `${count} ${count === 1 ? singular : pluralForm}`
 
-const iconButton = "size-9 flex items-center justify-center rounded-full bg-[var(--foreground)] enabled:hover:bg-[var(--middleground)] disabled:text-[var(--sub-text)] enabled:cursor-pointer disabled:cursor-default transition-fast"
 const exportLink = "flex items-center gap-2 px-[15px] py-[5px] bg-[var(--foreground)] hover:bg-[var(--middleground)] rounded-[15px] transition-normal whitespace-nowrap"
-
-function Chevron({ direction }: { direction: "left" | "right" }) {
-    return (
-        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d={direction === "left" ? "m15 18-6-6 6-6" : "m9 18 6-6-6-6"} />
-        </svg>
-    )
-}
 
 function DownloadIcon() {
     return (
@@ -132,20 +115,7 @@ export default function Tax() {
                 <span className="text-[var(--sub-text)]">Faturamento, devoluções e compras do mês para conferir com o seu contador.</span>
             </div>
             <div className="flex flex-row flex-wrap items-center justify-between gap-[15px]">
-                <div className="flex flex-row flex-wrap items-center gap-2">
-                    <button type="button" className={iconButton} onClick={() => setMonth(prev => shiftMonth(prev, -1))} aria-label="Mês anterior">
-                        <Chevron direction="left" />
-                    </button>
-                    <span className="min-w-[170px] text-center text-[18px] font-medium" aria-live="polite">{monthLabel(month)}</span>
-                    <button type="button" className={iconButton} onClick={() => setMonth(prev => shiftMonth(prev, 1))} disabled={month >= thisMonth} aria-label="Próximo mês">
-                        <Chevron direction="right" />
-                    </button>
-                    {month !== thisMonth && (
-                        <button type="button" onClick={() => setMonth(thisMonth)} className="ml-1 px-[15px] py-[5px] border-2 border-[var(--foreground)] hover:border-[var(--middleground)] rounded-[15px] transition-normal cursor-pointer">
-                            Mês atual
-                        </button>
-                    )}
-                </div>
+                <MonthPicker month={month} thisMonth={thisMonth} onChange={setMonth} />
                 <div className="flex flex-row flex-wrap items-center gap-2">
                     <a href={exportHref("sales")} download className={exportLink}>
                         <DownloadIcon /> Vendas (CSV)

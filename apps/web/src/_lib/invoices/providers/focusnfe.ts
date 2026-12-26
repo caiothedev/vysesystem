@@ -29,6 +29,7 @@ export function toFocusPayload(document: NfceDocument) {
         items: document.items.map(item => ({
             numero_item: item.number,
             codigo_produto: item.code,
+            ...(item.barcode ? { codigo_barras_comercial: item.barcode, codigo_barras_tributavel: item.barcode } : {}),
             descricao: item.description,
             codigo_ncm: item.ncm,
             cfop: item.cfop,

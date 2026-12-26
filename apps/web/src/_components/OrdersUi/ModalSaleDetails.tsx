@@ -4,7 +4,8 @@ import { useEffect, useState } from "react"
 import toast from "react-hot-toast"
 import type { Sale, SaleStatus } from "@vysesystem/types"
 import { paymentMethodLabel } from "@/_lib/constants"
-import { formatCurrency, formatDateTime } from "@/_lib/format"
+import { formatCurrency, formatDateOnly, formatDateTime } from "@/_lib/format"
+import { formatQuantity } from "@/_lib/schemas"
 import { useCan } from "@/_hooks/use-permission"
 import { useUpdateSaleStatus } from "@/_hooks/use-sales"
 import Modal from "@/_components/Modals/Modal"
@@ -72,6 +73,8 @@ export default function ModalSaleDetails({ sale, onClose, onReturn, onChanged }:
                         <Row label="Status" value={<span className={saleStatusColors[sale.status]}>{saleStatusLabels[sale.status]}</span>} />
                         <Row label="Cliente" value={sale.customerName || "Cliente avulso"} />
                         <Row label="Vendedor" value={sale.cashierName || "-"} />
+                        {sale.creditDueDate && <Row label="Vencimento do fiado" value={formatDateOnly(sale.creditDueDate)} />}
+                        {sale.offline && <Row label="Origem" value="Feita sem conexão no caixa" />}
                     </div>
                     <div className="relative w-full overflow-x-auto">
                         <table className="w-full">
@@ -87,12 +90,12 @@ export default function ModalSaleDetails({ sale, onClose, onReturn, onChanged }:
                                     <tr key={item.id ?? index}>
                                         <td className="p-2 border-t-2 border-[var(--foreground)]">
                                             <span className="block">{item.productName}</span>
-                                            <span className="text-[13px] text-[var(--sub-text)]">{formatCurrency(item.unitPrice)} un</span>
+                                            <span className="text-[13px] text-[var(--sub-text)]">{formatCurrency(item.unitPrice)} / {(item.unit ?? "UN").toLowerCase()}</span>
                                         </td>
                                         <td className="p-2 border-t-2 border-[var(--foreground)] text-right whitespace-nowrap">
-                                            {item.quantity}
+                                            {formatQuantity(item.quantity)}
                                             {(item.returnedQuantity ?? 0) > 0 && (
-                                                <span className="block text-[13px] text-[var(--sub-text)]">{item.returnedQuantity} devolvido(s)</span>
+                                                <span className="block text-[13px] text-[var(--sub-text)]">{formatQuantity(item.returnedQuantity ?? 0)} devolvido(s)</span>
                                             )}
                                         </td>
                                         <td className="p-2 border-t-2 border-[var(--foreground)] text-right whitespace-nowrap">{formatCurrency(item.total)}</td>
@@ -119,7 +122,7 @@ export default function ModalSaleDetails({ sale, onClose, onReturn, onChanged }:
                                 <div key={saleReturn.id} className="flex flex-col gap-1 text-[14px] border-t-2 border-[var(--foreground)] pt-2 first-of-type:border-t-0 first-of-type:pt-0">
                                     <Row label={`${formatDateTime(saleReturn.createdAt)} · ${saleReturn.userName}`} value={`${formatCurrency(saleReturn.amount)} em ${paymentMethodLabel(saleReturn.refundMethod)}`} />
                                     <span className="text-[var(--sub-text)]">
-                                        {saleReturn.items.map(item => `${item.quantity}x ${item.productName}`).join(", ")} · {saleReturn.reason}
+                                        {saleReturn.items.map(item => `${formatQuantity(item.quantity)}x ${item.productName}`).join(", ")} · {saleReturn.reason}
                                     </span>
                                 </div>
                             ))}

@@ -3,10 +3,11 @@ import { getDb } from "@/_lib/db"
 import { HttpError, handleError, parseBody, requireAccess } from "@/_lib/api"
 import { recordAudit } from "@/_lib/audit"
 import { lockOpenRegisterId } from "@/_lib/cash"
+import { refundSaleCredit } from "@/_lib/finance"
 import { paymentMethodLabel } from "@/_lib/constants"
 import { moveStock } from "@/_lib/stock"
 import { saleInclude, toSale } from "@/_lib/serializers"
-import { createSaleReturnSchema, planRefund } from "@/_lib/schemas"
+import { countUnits, createSaleReturnSchema, planRefund } from "@/_lib/schemas"
 import { toCents } from "@/_lib/format"
 
 // Devolução parcial ou total de itens de uma venda concluída: os itens voltam ao estoque (SALE_RETURN)
@@ -28,10 +29,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
             const plan = planRefund(
                 { subtotal: Number(current.subtotal), total: Number(current.total), refundedTotal: Number(current.refundedTotal) },
-                current.items.map(item => ({ id: item.id, quantity: item.quantity, returnedQuantity: item.returnedQuantity, unitPrice: Number(item.unitPrice) })),
+                current.items.map(item => ({ id: item.id, quantity: Number(item.quantity), returnedQuantity: Number(item.returnedQuantity), unitPrice: Number(item.unitPrice), unit: item.unit })),
                 data.items,
             )
             if (!plan.ok) throw new HttpError(plan.error, 400)
+
+            const cashRegisterId = await lockOpenRegisterId(tx, ctx)
+            await refundSaleCredit(tx, current, plan.amount, data.refundMethod)
 
             const itemById = new Map(current.items.map(item => [item.id, item]))
             const created = await tx.saleReturn.create({
@@ -41,7 +45,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
                     amount: plan.amount,
                     refundMethod: data.refundMethod,
                     reason: data.reason,
-                    cashRegisterId: await lockOpenRegisterId(tx, ctx),
+                    cashRegisterId,
                     userId: ctx.userId,
                     userName: ctx.userName,
                     items: {
@@ -82,7 +86,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
             await tx.sale.update({ where: { id }, data: { refundedTotal: toCents(Number(current.refundedTotal) + plan.amount) } })
 
-            const count = plan.items.reduce((acc, entry) => acc + entry.quantity, 0)
+            const count = countUnits(plan.items.map(entry => ({ quantity: entry.quantity, unit: itemById.get(entry.saleItemId)!.unit })))
             await recordAudit(tx, ctx, {
                 action: "SALE_RETURNED",
                 entity: "Sale",

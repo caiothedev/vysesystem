@@ -3,6 +3,7 @@ import type { PaymentMethod, PeriodSummary, RankingEntry, SalesReport, SalesStat
 import type { Prisma } from "@/generated/prisma/client"
 import { getDb } from "@/_lib/db"
 import { toCents } from "@/_lib/format"
+import { toQuantity } from "@/_lib/schemas"
 
 const RANKING_SIZE = 5
 
@@ -97,7 +98,7 @@ export async function getSalesReport(companyId: string, bounds: ReportBoundaries
     const topProducts: RankingEntry[] = products.map(row => ({
         id: row.productId ?? `name:${row.productName}`,
         name: row.productName,
-        count: (row._sum.quantity ?? 0) - (row._sum.returnedQuantity ?? 0),
+        count: toQuantity(Number(row._sum.quantity ?? 0) - Number(row._sum.returnedQuantity ?? 0)),
         value: toCents(Number(row._sum.total ?? 0) - Number(row._sum.returnedTotal ?? 0)),
     }))
 

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { getDb } from "@/_lib/db"
 import { handleError, parseBody, requireAccess } from "@/_lib/api"
+import { assertCreditLimitAccess } from "@/_lib/finance"
 import { toClient } from "@/_lib/serializers"
 import { clientSchema } from "@/_lib/schemas"
 import { contains, paginated, parseListQuery } from "@/_lib/pagination"
@@ -46,8 +47,10 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
     try {
-        const { companyId } = await requireAccess("clients.write")
+        const ctx = await requireAccess("clients.write")
+        const { companyId } = ctx
         const data = await parseBody(req, clientSchema)
+        assertCreditLimitAccess(ctx, data)
         const client = await getDb().client.create({ data: { ...data, companyId } })
         return NextResponse.json(toClient(client), { status: 201 })
     } catch (error) {
